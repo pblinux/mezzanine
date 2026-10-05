@@ -25,6 +25,24 @@ class MarkovModel:
                     self.counts[k][tuple(padded[i - k : i])][padded[i]] += 1
         return self
 
+    def probability(self, event: Event, context: Sequence[Event]) -> float:
+        """Witten-Bell smoothed probability of the event after the context.
+
+        Each order interpolates its counts with the next shorter order, giving more weight to
+        the shorter one when the context has been followed by many different events. Below
+        order 0 sits a uniform distribution over the training vocabulary plus one unseen event,
+        so every event (including unseen ones) gets a non-zero probability.
+        """
+        p = 1 / (len(self.counts[0][()]) + 1)
+        padded = [START] * self.order + list(context)
+        for k in range(self.order + 1):
+            options = self.counts[k].get(tuple(padded[len(padded) - k :]))
+            if not options:
+                break  # a longer context can't have been seen if this one wasn't
+            total, types = sum(options.values()), len(options)
+            p = (options[event] + types * p) / (total + types)
+        return p
+
     def distribution(self, context: Sequence[Event], max_duration: int | None = None) -> Counter[Event]:
         """Next-event counts for the longest seen context, optionally limited by duration.
 

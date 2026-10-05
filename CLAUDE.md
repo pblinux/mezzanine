@@ -1,144 +1,143 @@
 # Mezzanine
 
-> Nombre clave del proyecto "Música Aumentativa". Brief técnico para dar contexto inicial a
-> Claude Code. La propuesta formal ya fue aprobada y no debe editarse — este documento es la guía
-> de implementación, vive en el repo y se actualiza a medida que el proyecto avanza.
+> Codename for the "Augmentative Music" (Música Aumentativa) project. Technical brief that gives
+> Claude Code its initial context. The formal proposal has already been approved and must not be
+> edited — this document is the implementation guide; it lives in the repo and is updated as the
+> project moves forward.
 
-**Sobre el nombre:** un mezzanine es el piso intermedio entre dos niveles. Eso es lo que construye
-el sistema: la capa intermedia entre la poca señal que el cuerpo puede dar y la música completa
-que la persona tiene en mente. También es un guiño al álbum *Mezzanine* de Massive Attack, cuyo
-concierto dio origen a la idea.
+**About the name:** a mezzanine is the intermediate floor between two levels. That is what the
+system builds: the intermediate layer between the little signal the body can give and the full
+music the person has in mind. It is also a nod to Massive Attack's album *Mezzanine*, whose
+concert sparked the idea.
 
-## Contexto
+## Context
 
-Proyecto de cierre de carrera (Maestría en Ciencias de la Computación, postgrado en Inteligencia
-Artificial). Entrega final la primera semana de diciembre; demostración pública en enero como
-actividad de reclutamiento del postgrado. El autor viaja con disponibilidad reducida durante parte
-del proyecto, así que el plan está deliberadamente descompuesto en bloques de trabajo (ver
-`checklist` del proyecto) en vez de fechas fijas por mes.
+Capstone project for a Master's in Computer Science (graduate program in Artificial
+Intelligence). Final delivery in the first week of December; public demo in January as a
+recruitment activity for the graduate program. The author travels with reduced availability
+during part of the project, so the plan is deliberately broken down into work blocks (see the
+project `checklist`) rather than fixed monthly dates.
 
-## Qué es el proyecto
+## What the project is
 
-Un sistema de IA generativa que traduce una señal de entrada **mínima y discreta** en frases
-musicales **coherentes**, manteniendo el control creativo en manos de la persona — la IA nunca
-compone de forma autónoma, solo expande lo que una intención limitada puede llegar a expresar.
+A generative AI system that translates a **minimal, discrete** input signal into **coherent**
+musical phrases, keeping creative control in the person's hands — the AI never composes
+autonomously, it only expands what a limited intention can express.
 
-Pensado en primer lugar para personas con movilidad voluntaria muy limitada (lesión medular,
-parálisis cerebral, ELA), que hoy solo cuentan con instrumentos de mapeo directo gesto-sonido
-(como AUMI) sin ninguna capa que construya frases coherentes. En segundo lugar, funciona como
-herramienta de apoyo compositivo para cualquier persona con formación musical limitada.
+Designed first for people with very limited voluntary movement (spinal cord injury, cerebral
+palsy, ALS), who today only have direct gesture-to-sound mapping instruments (such as AUMI)
+without any layer that builds coherent phrases. Second, it works as a compositional support tool
+for anyone with limited musical training.
 
-Es, en esencia, el equivalente musical de un sistema de Comunicación Aumentativa y Alternativa
-(AAC) de texto: en vez de predecir y completar palabras a partir de una señal mínima, predice y
-completa música.
+In essence, it is the musical equivalent of a text-based Augmentative and Alternative
+Communication (AAC) system: instead of predicting and completing words from a minimal signal, it
+predicts and completes music.
 
-## Arquitectura — el ciclo central
+## Architecture — the core loop
 
 ```
-Entrada mínima  →  Escaneo        →  Modelo generativo     →  Selección   →  Salida de
-(switch/tecla)     temporizado       (2-4 candidatos            del          audio
-                                       musicales coherentes)     usuario      (síntesis)
-                                              ↑_______________________________|
-                                         (contexto acumulado / retroalimentación)
+Minimal input   →  Timed        →  Generative model     →  User        →  Audio
+(switch/key)       scanning        (2-4 coherent            selection      output
+                                    musical candidates)                    (synthesis)
+                                           ↑_______________________________|
+                                      (accumulated context / feedback)
 ```
 
-1. La persona entrega una señal mínima (tecla/clic simulando un switch físico).
-2. La interfaz presenta opciones en un escaneo temporizado (tipo fila-columna).
-3. El modelo generativo produce entre 2 y 4 continuaciones musicales candidatas, coherentes con
-   el contexto ya interpretado.
-4. La persona selecciona una opción con la misma señal mínima.
-5. La opción elegida se reproduce y pasa a formar parte del contexto para la siguiente ronda.
+1. The person gives a minimal signal (key/click simulating a physical switch).
+2. The interface presents options through timed scanning (row-column style).
+3. The generative model produces 2 to 4 candidate musical continuations, coherent with the
+   context interpreted so far.
+4. The person selects an option with the same minimal signal.
+5. The chosen option is played and becomes part of the context for the next round.
 
-## Decisiones de alcance
+## Scope decisions
 
-El proyecto fue deliberadamente recortado frente a una versión más ambiciosa, para que fuera
-viable con el tiempo disponible. Estas decisiones son intencionales — no reabrir sin discutirlo
-antes:
+The project was deliberately cut down from a more ambitious version so it would be feasible in
+the available time. These decisions are intentional — do not reopen them without discussing
+first:
 
-**Dentro de alcance (MVP):**
-- Entrada por switch simulado (teclado/clic), no por cámara.
-- Núcleo generativo de bajo riesgo: un modelo simbólico ya existente, o alternativamente una
-  cadena de Markov entrenada sobre un corpus MIDI público — **no** se entrena un modelo profundo
-  desde cero ni se personaliza con un corpus propio en esta fase.
-- Salida por sintetizador de software (no depende de hardware).
-- Registro de sesión (tiempos de selección, secuencias elegidas) para la evaluación.
-- Principios de diseño accesible aplicados a la interfaz de escaneo (ver abajo).
+**In scope (MVP):**
+- Input through a simulated switch (keyboard/click), not a camera.
+- Low-risk generative core: an existing symbolic model, or alternatively a Markov chain trained
+  on a public MIDI corpus — **no** deep model is trained from scratch, and no personalization
+  with a custom corpus in this phase.
+- Output through a software synthesizer (no hardware dependency).
+- Session logging (selection times, chosen sequences) for evaluation.
+- Accessible design principles applied to the scanning interface (see below).
 
-**Fuera de alcance (trabajo futuro, no construir salvo que se decida explícitamente lo contrario):**
-- Entrada por cámara / reconocimiento de gestos (MediaPipe).
-- Personalización del modelo con un corpus propio del usuario.
-- Integración completa con hardware musical (EP-40, EP-136) — opcional solo si sobra tiempo al
-  final, nunca una dependencia del núcleo.
-- Colaboración con una organización de personas con discapacidad para validación real.
-- Capa visual generativa y capa de comentario crítico sobre la IA (visión original de performance
-  en vivo — posible evolución futura, no parte de esta entrega).
+**Out of scope (future work, do not build unless explicitly decided otherwise):**
+- Camera input / gesture recognition (MediaPipe).
+- Personalizing the model with the user's own corpus.
+- Full integration with musical hardware (EP-40, EP-136) — optional only if there is time left
+  at the end, never a dependency of the core.
+- Collaboration with a disability organization for real-world validation.
+- Generative visual layer and critical commentary layer on AI (original live-performance
+  vision — a possible future evolution, not part of this delivery).
 
-## Decisiones de diseño accesible
+## Accessible design decisions
 
-Aplicables a la interfaz de escaneo. No son ingeniería adicional, son restricciones de diseño a
-respetar en la implementación del núcleo:
+Applied to the scanning interface. They are not additional engineering, they are design
+constraints to respect when implementing the core:
 
-- Tiempo de escaneo **ajustable**, nunca fijo.
-- Retroalimentación redundante: visual **y** auditiva, nunca solo color.
-- Objetivo de selección grande, con contraste mínimo WCAG AA (4.5:1).
-- Orden de escaneo predecible y consistente entre sesiones.
-- Opción de pausar el escaneo, no solo seleccionar en el instante exacto.
-- Sin parpadeos ni animaciones rápidas (riesgo fotosensible).
-- Documentar estas decisiones con su justificación en el informe final.
+- Scan time is **adjustable**, never fixed.
+- Redundant feedback: visual **and** auditory, never color alone.
+- Large selection target, with minimum WCAG AA contrast (4.5:1).
+- Predictable scan order, consistent across sessions.
+- Option to pause scanning, not just select at the exact instant.
+- No flashing or fast animations (photosensitivity risk).
+- Document these decisions and their rationale in the final report.
 
-## Datos
+## Data
 
-- Corpus MIDI público para el modelo generativo: **Nottingham Dataset** (melodías folk, liviano,
-  buen punto de partida) o **Lakh MIDI Dataset** (mucho más grande, útil si el modelo simple se
-  queda corto). Datos simbólicos, no audio crudo.
-- No se requiere un corpus propio del usuario en esta fase.
-- El piloto de evaluación genera sus propios datos de sesión (tiempos, secuencias elegidas) —
-  insumo de análisis, no de entrenamiento.
+- Public MIDI corpus for the generative model: **Nottingham Dataset** (folk melodies,
+  lightweight, a good starting point) or **Lakh MIDI Dataset** (much larger, useful if the
+  simple model falls short). Symbolic data, not raw audio.
+- No user-specific corpus is required in this phase.
+- The evaluation pilot generates its own session data (times, chosen sequences) — input for
+  analysis, not for training.
 
-## Stack técnico (punto de partida, ajustable)
+## Tech stack (starting point, adjustable)
 
-- **Python** para el pipeline completo.
-- MIDI: `pretty_midi` o `mido`.
-- Síntesis de audio: `FluidSynth` (software, sin dependencia de hardware).
-- Mensajería entre componentes: `python-osc` (deja la puerta abierta a una capa visual futura).
-- Interfaz de escaneo: **decisión abierta** — una página web local simple con listener de teclado,
-  o una interfaz nativa en Python (pygame/tkinter). Priorizar lo que permita iterar más rápido
-  dado el tiempo disponible; no sobre-diseñar esta parte.
+- **Python** for the whole pipeline.
+- MIDI: `pretty_midi` or `mido`.
+- Audio synthesis: `FluidSynth` (software, no hardware dependency).
+- Messaging between components: `python-osc` (leaves the door open to a future visual layer).
+- Scanning interface: **open decision** — a simple local web page with a keyboard listener, or
+  a native Python interface (pygame/tkinter). Prioritize whatever allows the fastest iteration
+  given the available time; do not over-design this part.
 
-## Plan de evaluación
+## Evaluation plan
 
-- **Principal:** piloto controlado con voluntarios que simulan la restricción de movimiento
-  (usan solo el switch), comparando mapeo directo 1 a 1 (sin IA) frente a selección de candidatos
-  generados (con IA).
-- **Métricas:** tiempo para construir una frase musical reconocible; percepción de autoría
-  (encuesta breve); calidad/coherencia de las secuencias generadas sobre un conjunto de prueba
-  separado del corpus (held-out).
-- **Contingencia:** si no es posible coordinar el piloto a tiempo, evaluar la calidad de
-  generación de forma objetiva contra el conjunto de prueba, sin depender de participantes.
-- **Experimentos preliminares:** orden del modelo de Markov (1 vs. 2 vs. 3); cantidad de
-  candidatos por ronda (2 vs. 3 vs. 4); efecto de la velocidad de escaneo en el tiempo de
-  construcción de una frase.
+- **Main:** controlled pilot with volunteers who simulate the movement restriction (they only
+  use the switch), comparing 1-to-1 direct mapping (no AI) against selecting generated
+  candidates (with AI).
+- **Metrics:** time to build a recognizable musical phrase; perceived authorship (short
+  survey); quality/coherence of the generated sequences on a test set held out from the corpus.
+- **Contingency:** if the pilot cannot be coordinated in time, evaluate generation quality
+  objectively against the test set, without relying on participants.
+- **Preliminary experiments:** Markov model order (1 vs. 2 vs. 3); number of candidates per
+  round (2 vs. 3 vs. 4); effect of scan speed on the time to build a phrase.
 
-## Estructura de repo sugerida
+## Suggested repo structure
 
 ```
 mezzanine/
-├── CLAUDE.md                # este archivo
+├── CLAUDE.md                # this file
 ├── README.md
 ├── data/
-│   └── corpus/               # corpus MIDI público (probablemente gitignored si es grande)
+│   └── corpus/               # public MIDI corpus (probably gitignored if large)
 ├── src/
-│   ├── input/                 # interfaz de switch simulado + escaneo temporizado
-│   ├── generator/              # modelo generativo (Markov / modelo preentrenado)
-│   ├── audio/                  # síntesis y salida
-│   └── session/                 # registro de sesión (logging)
-├── experiments/                 # experimentos preliminares (orden de Markov, nº de candidatos, velocidad de escaneo)
-└── pilot/                        # protocolo del piloto, consentimiento simple, análisis de datos
+│   ├── input/                 # simulated switch interface + timed scanning
+│   ├── generator/              # generative model (Markov / pretrained model)
+│   ├── audio/                  # synthesis and output
+│   └── session/                 # session logging
+├── experiments/                 # preliminary experiments (Markov order, number of candidates, scan speed)
+└── pilot/                        # pilot protocol, simple consent form, data analysis
 ```
 
-## Por dónde empezar
+## Where to start
 
-El checklist interactivo del proyecto (con progreso guardado) tiene el desglose completo por
-bloques de trabajo, empezando por tareas de hoy que no requieren tiempo completo: configurar el
-entorno, descargar el corpus, un primer script que reproduzca una nota MIDI. Úsalo como fuente de
-verdad del progreso; este archivo es la referencia técnica de fondo.
+The project's interactive checklist (with saved progress) has the full breakdown by work block,
+starting with tasks for today that don't need full-time availability: set up the environment,
+download the corpus, a first script that plays a MIDI note. Use it as the source of truth for
+progress; this file is the background technical reference.

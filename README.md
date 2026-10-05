@@ -1,0 +1,128 @@
+# Mezzanine
+
+**Augmentative Music** (Música Aumentativa): a generative AI system that turns a minimal, discrete
+input signal into coherent musical phrases, while keeping creative control in the person's hands.
+
+Capstone project for a Master's in Computer Science (graduate program in Artificial
+Intelligence).
+
+> **About the name:** a mezzanine is the intermediate floor between two levels. That is what the
+> system builds: the intermediate layer between the little signal the body can give and the full
+> music the person has in mind. It is also a nod to Massive Attack's album *Mezzanine*, whose
+> concert sparked the idea.
+
+## Motivation
+
+People with very limited voluntary movement (spinal cord injury, cerebral palsy, ALS) today only
+have direct gesture-to-sound mapping instruments, such as AUMI, without any layer that builds
+coherent phrases. Mezzanine is the musical equivalent of a text-based Augmentative and
+Alternative Communication (AAC) system: instead of predicting and completing words from a
+minimal signal, it predicts and completes music.
+
+The AI never composes autonomously; it only expands what a limited intention can express.
+Secondarily, the system works as a compositional support tool for anyone with limited musical
+training.
+
+## Architecture — the core loop
+
+```
+Minimal input   →  Timed        →  Generative model     →  User        →  Audio
+(switch/key)       scanning        (2-4 coherent            selection      output
+                                    musical candidates)                    (synthesis)
+                                           ↑_______________________________|
+                                      (accumulated context / feedback)
+```
+
+1. The person gives a minimal signal (key/click simulating a physical switch).
+2. The interface presents options through timed scanning (row-column style).
+3. The generative model produces 2 to 4 candidate musical continuations, coherent with the
+   context interpreted so far.
+4. The person selects an option with the same minimal signal.
+5. The chosen option is played and becomes part of the context for the next round.
+
+## Scope
+
+**In scope (MVP):**
+- Input through a simulated switch (keyboard/click), not a camera.
+- Low-risk generative core: an existing symbolic model, or a Markov chain trained on a public
+  MIDI corpus. No deep model is trained from scratch, and no personalization with a custom
+  corpus in this phase.
+- Output through a software synthesizer (no hardware dependency).
+- Session logging (selection times, chosen sequences) for evaluation.
+- Accessible design principles applied to the scanning interface.
+
+**Future work:**
+- Camera input / gesture recognition (MediaPipe).
+- Personalizing the model with the user's own corpus.
+- Integration with musical hardware (EP-40, EP-136).
+- Real-world validation with a disability organization.
+- Generative visual layer and a critical commentary layer on AI, towards a live performance.
+
+## Accessible design principles
+
+Design constraints for the scanning interface:
+
+- Scan time is **adjustable**, never fixed.
+- Redundant feedback: visual **and** auditory, never color alone.
+- Large selection target, with minimum WCAG AA contrast (4.5:1).
+- Predictable scan order, consistent across sessions.
+- Scanning can be paused, so selection doesn't depend on hitting the exact instant.
+- No flashing or fast animations (photosensitivity risk).
+
+## Data
+
+- **[Nottingham Dataset](https://github.com/jukedeck/nottingham-dataset)** — about 1,000 folk
+  melodies in MIDI, the starting corpus for the generative model. The
+  [Lakh MIDI Dataset](https://colinraffel.com/projects/lmd/) is the fallback if a larger corpus
+  is needed. Symbolic data only, no raw audio.
+- **[GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)** — General MIDI SoundFont
+  used for synthesis.
+- The evaluation pilot generates its own session data (times, chosen sequences), used for
+  analysis, not for training.
+
+## Evaluation
+
+- **Pilot:** volunteers who simulate the movement restriction (switch only) build musical
+  phrases with 1-to-1 direct mapping (no AI) and with generated candidates (with AI).
+- **Metrics:** time to build a recognizable musical phrase; perceived authorship (short
+  survey); quality/coherence of generated sequences on a held-out test set.
+- **Contingency:** if the pilot can't be run, generation quality is evaluated objectively
+  against the held-out test set.
+- **Preliminary experiments:** Markov model order (1 vs. 2 vs. 3); candidates per round
+  (2 vs. 3 vs. 4); effect of scan speed on phrase-building time.
+
+## Getting started
+
+Requirements: Python 3.11+ and [FluidSynth](https://www.fluidsynth.org/).
+
+```bash
+# macOS
+brew install fluid-synth
+
+python3 -m venv .venv
+.venv/bin/pip install -e .
+
+# Download the corpus and the SoundFont into data/
+.venv/bin/python scripts/download_data.py
+
+# Audio check: play middle C for one second
+.venv/bin/python scripts/play_note.py 60 1
+
+# Corpus statistics
+.venv/bin/python experiments/explore_corpus.py
+```
+
+## Repository structure
+
+```
+mezzanine/
+├── data/                # downloaded corpus and SoundFont (gitignored)
+├── src/                 # Python package, imported as `mezzanine`
+│   ├── input/           # simulated switch + timed scanning
+│   ├── generator/       # generative model (Markov chain)
+│   ├── audio/           # synthesis and output
+│   └── session/         # session logging
+├── scripts/             # setup and utility scripts
+├── experiments/         # preliminary experiments and corpus exploration
+└── pilot/               # pilot protocol, consent form, data analysis
+```

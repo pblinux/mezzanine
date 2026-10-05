@@ -1,0 +1,57 @@
+"""Session logging for evaluation: one JSON Lines file per session.
+
+Each line is a record with a "type" ("start", "round" or "end"), a wall-clock timestamp and
+the seconds elapsed since the session started.
+"""
+
+import json
+import time
+from dataclasses import asdict, is_dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+SESSIONS_DIR = Path(__file__).resolve().parents[2] / "pilot" / "sessions"
+
+
+def _to_json(value: Any) -> Any:
+    if is_dataclass(value):
+        return asdict(value)
+    raise TypeError(f"Can't serialize {type(value).__name__}")
+
+
+class SessionLogger:
+    def __init__(self, participant: str, condition: str, config: dict[str, Any], directory: Path = SESSIONS_DIR):
+        directory.mkdir(parents=True, exist_ok=True)
+        started = datetime.now(timezone.utc)
+        self.path = directory / f"{started:%Y%m%dT%H%M%S}_{participant}_{condition}.jsonl"
+        self._file = self.path.open("w")
+        self._t0 = time.monotonic()
+        self._write("start", participant=participant, condition=condition, config=config)
+
+    def elapsed(self) -> float:
+        return time.monotonic() - self._t0
+
+    def round(self, index: int, candidates: list, action: str, selected: int | None, response_time: float) -> None:
+        """Log one round: the candidates shown and what the person did.
+
+        action is "select", "regenerate" or "quit"; selected is the 0-based candidate index.
+        response_time is measured from the end of the last candidate's playback.
+        """
+        self._write(
+            "round", index=index, candidates=candidates, action=action, selected=selected, response_time=response_time
+        )
+
+    def end(self, phrase: list) -> None:
+        self._write("end", phrase=phrase)
+        self._file.close()
+
+    def _write(self, record_type: str, **fields: Any) -> None:
+        record = {
+            "type": record_type,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "elapsed": round(self.elapsed(), 3),
+            **fields,
+        }
+        self._file.write(json.dumps(record, default=_to_json) + "\n")
+        self._file.flush()  # keep the data even if the session crashes

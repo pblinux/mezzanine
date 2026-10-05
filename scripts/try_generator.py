@@ -1,6 +1,8 @@
 """Command-line prototype of the core loop: listen to candidates, pick one, repeat.
 
-Usage: python scripts/try_generator.py [--order 2] [--candidates 3] [--bpm 100] [--seed N]
+Usage: python scripts/try_generator.py [--order 2] [--candidates 3] [--bpm 100] [--seed N] [--participant ID]
+
+Each run is logged to pilot/sessions/.
 """
 
 import argparse
@@ -12,6 +14,7 @@ import pretty_midi
 from mezzanine.audio.synth import Synth
 from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, load_corpus
 from mezzanine.generator.markov import MarkovModel
+from mezzanine.session.log import SessionLogger
 
 BAR_LENGTH = 4 * STEPS_PER_BEAT  # one 4/4 bar
 
@@ -36,6 +39,7 @@ def main() -> None:
     parser.add_argument("--candidates", type=int, default=3)
     parser.add_argument("--bpm", type=float, default=100)
     parser.add_argument("--seed", type=int)
+    parser.add_argument("--participant", default="dev")
     args = parser.parse_args()
 
     # Only 4/4 tunes for now, so every candidate is one 4/4 bar
@@ -45,25 +49,45 @@ def main() -> None:
     step_seconds = 60 / args.bpm / STEPS_PER_BEAT
     print(f"Order-{args.order} model trained on {len(melodies)} melodies in 4/4.")
 
+    config = {"order": args.order, "candidates": args.candidates, "bpm": args.bpm, "seed": args.seed}
+    log = SessionLogger(args.participant, "ai", config)
+
     phrase: list[Event] = []
+    round_index = 0
+    options: list[list[Event]] = []
     with Synth() as synth:
         while True:
-            options = model.candidates(phrase, BAR_LENGTH, args.candidates, rng)
+            if not options:
+                options = model.candidates(phrase, BAR_LENGTH, args.candidates, rng)
             for i, bar in enumerate(options, 1):
                 print(f"  [{i}] {describe(bar)}")
                 play(synth, bar, step_seconds)
                 time.sleep(0.5)
+            shown_at = log.elapsed()
             choice = input("Pick 1-%d, Enter to regenerate, p to play the phrase, q to quit: " % len(options))
-            if choice == "q":
+            response_time = round(log.elapsed() - shown_at, 3)
+
+            selected = int(choice) - 1 if choice.isdigit() and 1 <= int(choice) <= len(options) else None
+            action = "quit" if choice == "q" else "replay" if choice == "p" else "select" if selected is not None else "regenerate"
+            log.round(round_index, options, action, selected, response_time)
+            round_index += 1
+
+            if action == "quit":
                 break
-            if choice == "p":
+            if action == "replay":
+                # Keep the same candidates; they are played again after the phrase
                 play(synth, phrase, step_seconds)
-            elif choice.isdigit() and 1 <= int(choice) <= len(options):
-                phrase.extend(options[int(choice) - 1])
+                time.sleep(0.5)
+                continue
+            if action == "select":
+                phrase.extend(options[selected])
                 print(f"Phrase so far ({len(phrase)} events), playing it back:")
                 play(synth, phrase, step_seconds)
+            options = []
 
+    log.end(phrase)
     print(f"Final phrase: {describe(phrase)}")
+    print(f"Session logged to {log.path}")
 
 
 if __name__ == "__main__":

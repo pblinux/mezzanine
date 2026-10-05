@@ -26,7 +26,7 @@ class Event:
 class Melody:
     name: str
     events: list[Event]
-    start: int  # grid step of the first event; the corpus aligns bar lines to step 0
+    start: int  # grid step of the first event, always on a bar line (the corpus aligns bars to step 0)
     bar_length: int  # in grid steps
     time_signature: tuple[int, int]
 
@@ -64,7 +64,14 @@ def load_melody(path: Path) -> Melody:
         if i + 1 < len(notes) and onsets[i + 1] > end:
             events.append(Event(None, onsets[i + 1] - end))
 
-    return Melody(path.stem, events, onsets[0], bar_length, (ts.numerator, ts.denominator))
+    # Drop the pickup so every melody starts on a downbeat (in this corpus pickups always
+    # end exactly on the first bar line)
+    start = onsets[0]
+    first_bar = -(-start // bar_length) * bar_length
+    while start < first_bar:
+        start += events.pop(0).duration
+
+    return Melody(path.stem, events, start, bar_length, (ts.numerator, ts.denominator))
 
 
 def load_corpus(split: str = "train", melody_dir: Path = MELODY_DIR) -> list[Melody]:

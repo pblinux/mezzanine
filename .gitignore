@@ -3,16 +3,17 @@ __pycache__/
 *.py[cod]
 .venv/
 .pytest_cache/
+*.egg-info/
 
-# Corpus MIDI público (se descarga, no se versiona)
+# Public MIDI corpus (downloaded, not versioned)
 data/corpus/*
 !data/corpus/.gitkeep
 
-# SoundFonts y audio generado
+# SoundFonts and generated audio
 *.sf2
 *.wav
 
-# Datos de sesión del piloto (pueden contener datos de participantes)
+# Pilot session data (may contain participant data)
 pilot/sessions/
 
 .DS_Store

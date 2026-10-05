@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Corpus MIDI público (se descarga, no se versiona)
+data/corpus/*
+!data/corpus/.gitkeep
+
+# SoundFonts y audio generado
+*.sf2
+*.wav
+
+# Datos de sesión del piloto (pueden contener datos de participantes)
+pilot/sessions/
+
+.DS_Store

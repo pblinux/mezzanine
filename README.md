@@ -116,7 +116,7 @@ part of the scope.
 
 ## Getting started
 
-Requirements: Python 3.11+ and [FluidSynth](https://www.fluidsynth.org/).
+Requirements: Python 3.11+, [FluidSynth](https://www.fluidsynth.org/), Node.js and pnpm.
 
 ```bash
 # macOS
@@ -139,6 +139,9 @@ python3 -m venv .venv
 
 # Tests
 .venv/bin/python -m pytest
+
+# Scanning interface, with the API running (http://localhost:3000)
+cd web && pnpm install && pnpm dev
 ```
 
 ## Repository structure
@@ -152,6 +155,7 @@ mezzanine/
 │   ├── audio/           # synthesis and output
 │   ├── session/         # session logging
 │   └── api/             # REST API for the scanning interface
+├── web/                 # scanning interface (Nuxt, client-only)
 ├── tests/               # automated tests
 ├── scripts/             # setup and utility scripts
 ├── experiments/         # preliminary experiments and corpus exploration

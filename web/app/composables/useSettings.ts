@@ -1,0 +1,56 @@
+import type { Condition } from './useApi'
+
+export interface Settings {
+  participant: string
+  condition: Condition
+  /** Time each item stays highlighted, in milliseconds. */
+  scanMs: number
+  /** Presses closer than this to the previous one are ignored, in milliseconds. */
+  ignoreRepeatMs: number
+  /** Full passes over a group's items before scanning returns to the groups. */
+  itemLoops: number
+  candidates: number
+  bpm: number
+  voice: boolean
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  participant: '',
+  condition: 'ai',
+  scanMs: 1500,
+  ignoreRepeatMs: 300,
+  itemLoops: 2,
+  candidates: 3,
+  bpm: 100,
+  voice: true,
+}
+
+const STORAGE_KEY = 'mezzanine.settings'
+
+function readStored(): Partial<Settings> {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+  }
+  catch {
+    return {}
+  }
+}
+
+/**
+ * Session settings, remembered in this browser so every session on the same machine starts
+ * from the same configuration.
+ */
+export function useSettings() {
+  const settings = useState<Settings>('settings', () => ({ ...DEFAULT_SETTINGS, ...readStored() }))
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings.value))
+    }
+    catch {
+      // Storage can be unavailable (private mode); settings still work for this visit
+    }
+  }
+
+  return { settings, save }
+}

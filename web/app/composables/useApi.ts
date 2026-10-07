@@ -1,0 +1,47 @@
+import type { NoteEvent } from '~/utils/music'
+
+export interface ApiConfig {
+  steps_per_beat: number
+  bar_length: number
+  min_candidates: number
+  max_candidates: number
+  direct_options: NoteEvent[]
+}
+
+export type Condition = 'ai' | 'direct'
+export type RoundAction = 'select' | 'regenerate' | 'replay' | 'undo' | 'pause' | 'quit'
+
+export interface RoundLog {
+  index: number
+  options: NoteEvent[][]
+  action: RoundAction
+  selected?: number | null
+  /** Seconds since the options were shown or the last action, excluding pauses. */
+  response_time: number
+}
+
+/** Typed client for the local FastAPI server. */
+export function useApi() {
+  const base = useRuntimeConfig().public.apiBase as string
+  const api = $fetch.create({ baseURL: base })
+
+  return {
+    soundfontUrl: `${base}/soundfont`,
+    config: () => api<ApiConfig>('/config'),
+    candidates: (history: NoteEvent[], count: number) =>
+      api<{ candidates: NoteEvent[][] }>('/candidates', { method: 'POST', body: { history, count } })
+        .then(r => r.candidates),
+    startSession: (participant: string, condition: Condition, config: Record<string, unknown>) =>
+      api<{ session_id: string }>('/sessions', { method: 'POST', body: { participant, condition, config } })
+        .then(r => r.session_id),
+    logRound: (sessionId: string, round: RoundLog) =>
+      api(`/sessions/${sessionId}/rounds`, { method: 'POST', body: round }),
+    endSession: (sessionId: string, phrase: NoteEvent[]) =>
+      api(`/sessions/${sessionId}/end`, { method: 'POST', body: { phrase } }),
+  }
+}
+
+/** Server configuration, fetched once on the setup page and shared across pages. */
+export function useServerConfig() {
+  return useState<ApiConfig | null>('server-config', () => null)
+}

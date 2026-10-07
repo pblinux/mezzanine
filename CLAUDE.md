@@ -50,7 +50,11 @@ principles, data and evaluation plan. This file only holds working instructions.
 .venv/bin/python experiments/explore_corpus.py
 .venv/bin/uvicorn mezzanine.api.app:app --reload   # local API, docs at /docs
 .venv/bin/python -m pytest                   # tests (they don't need the downloaded corpus)
+cd web && pnpm dev                           # scanning interface on :3000 (needs the API)
+cd web && pnpm typecheck
 ```
+
+`web/` pins TypeScript 6: `vue-tsc` doesn't support TypeScript 7 yet.
 
 FluidSynth comes from Homebrew (`brew install fluid-synth`); `src/audio/synth.py` sets
 `HOMEBREW_PREFIX` so `pyfluidsynth` can find the library.

@@ -1,0 +1,96 @@
+/*
+ * Accessibility constraints (see README): text and highlight colors meet WCAG AA contrast,
+ * the highlight never relies on color alone (thick outline, inverted colors and a marker),
+ * and nothing animates or flashes.
+ */
+:root {
+  --bg: #f4f1ea;
+  --surface: #ffffff;
+  --text: #1a1a1a;
+  --muted: #4a4a4a;
+  --border: #6b6b6b;
+  --accent: #0b4f8a;
+  --highlight-bg: #111111;
+  --highlight-text: #ffd84d;
+  --danger: #a10000;
+  --radius: 0.75rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  animation: none !important;
+  transition: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+:focus-visible {
+  outline: 4px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Scanning highlight, shared by groups and items */
+.scan-target {
+  position: relative;
+  border: 4px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+/* The ring is a shadow, so highlighting never shifts the layout */
+.scan-target.highlighted {
+  border-color: var(--highlight-bg);
+  box-shadow: 0 0 0 5px var(--highlight-bg);
+  background: var(--highlight-bg);
+  color: var(--highlight-text);
+}
+.scan-marker {
+  display: inline-block;
+  width: 1.5em;
+  visibility: hidden;
+}
+.highlighted > .scan-marker,
+.highlighted > * > .scan-marker {
+  visibility: visible;
+}
+
+button,
+.button {
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:disabled {
+  border-color: var(--border);
+  background: var(--border);
+  cursor: not-allowed;
+}
+button.secondary,
+.button.secondary {
+  background: var(--surface);
+  color: var(--accent);
+}

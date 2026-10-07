@@ -1,0 +1,220 @@
+<script setup lang="ts">
+// Facilitator setup: who is playing, which condition, and the scanning settings
+import { DEFAULT_SETTINGS } from '~/composables/useSettings'
+
+useHead({ title: 'Mezzanine · New session' })
+
+const api = useApi()
+const audio = useAudio()
+const speech = useSpeech()
+const serverConfig = useServerConfig()
+const { settings, save } = useSettings()
+
+const loadError = ref('')
+const participantPattern = '[A-Za-z0-9_\\-]{1,32}'
+const participantValid = computed(() => new RegExp(`^${participantPattern}$`).test(settings.value.participant))
+const canStart = computed(() => audio.ready.value && !!serverConfig.value && participantValid.value)
+
+// Scan time is edited in seconds, stored in milliseconds
+const scanSeconds = computed({
+  get: () => settings.value.scanMs / 1000,
+  set: (value: number) => { settings.value.scanMs = Math.round(value * 1000) },
+})
+
+onMounted(async () => {
+  try {
+    serverConfig.value ??= await api.config()
+    await audio.load(api.soundfontUrl)
+  }
+  catch {
+    loadError.value = `Couldn't reach the Mezzanine API at ${useRuntimeConfig().public.apiBase}. Is it running?`
+  }
+})
+
+async function start() {
+  if (!canStart.value) return
+  save()
+  await audio.unlock()
+  await navigateTo('/session')
+}
+
+function resetDefaults() {
+  settings.value = { ...DEFAULT_SETTINGS, participant: settings.value.participant }
+}
+</script>
+
+<template>
+  <main class="setup">
+    <h1>Mezzanine</h1>
+    <p class="intro">
+      Build a musical phrase with a single switch. Set up the session, then hand over the switch
+      (Space, Enter or a click anywhere).
+    </p>
+
+    <p v-if="loadError" class="error" role="alert">
+      {{ loadError }}
+    </p>
+    <p v-else role="status" class="status">
+      {{ audio.ready.value ? 'Sounds loaded. Ready to start.' : 'Loading sounds…' }}
+    </p>
+
+    <form @submit.prevent="start">
+      <fieldset>
+        <legend>Session</legend>
+        <label>
+          Participant ID
+          <input
+            v-model.trim="settings.participant"
+            required
+            :pattern="participantPattern"
+            autocomplete="off"
+            aria-describedby="participant-help"
+          >
+        </label>
+        <p id="participant-help" class="help">
+          Letters, numbers, “-” and “_” only. Don't use names.
+        </p>
+
+        <div role="radiogroup" aria-labelledby="condition-label" class="radios">
+          <span id="condition-label">Condition</span>
+          <label><input v-model="settings.condition" type="radio" value="ai"> AI: choose between generated bars</label>
+          <label><input v-model="settings.condition" type="radio" value="direct"> Direct: choose one note at a time</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Scanning</legend>
+        <label>
+          Time per highlighted item (seconds)
+          <input v-model.number="scanSeconds" type="number" min="0.5" max="10" step="0.1" required>
+        </label>
+        <label>
+          Ignore presses closer than (milliseconds)
+          <input v-model.number="settings.ignoreRepeatMs" type="number" min="0" max="2000" step="50" required>
+        </label>
+        <label>
+          Passes over a group before going back
+          <input v-model.number="settings.itemLoops" type="number" min="1" max="5" required>
+        </label>
+        <label class="checkbox">
+          <input v-model="settings.voice" type="checkbox" :disabled="!speech.supported">
+          Speak group and control names
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Music</legend>
+        <label>
+          Options per round (AI condition)
+          <select v-model.number="settings.candidates">
+            <option
+              v-for="n in [2, 3, 4]"
+              :key="n"
+              :value="n"
+            >
+              {{ n }}
+            </option>
+          </select>
+        </label>
+        <label>
+          Tempo (beats per minute)
+          <input v-model.number="settings.bpm" type="number" min="40" max="200" required>
+        </label>
+      </fieldset>
+
+      <div class="actions">
+        <button type="submit" :disabled="!canStart">
+          Start session
+        </button>
+        <button type="button" class="secondary" @click="resetDefaults">
+          Reset settings
+        </button>
+      </div>
+    </form>
+  </main>
+</template>
+
+<style scoped>
+.setup {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2.5rem;
+}
+.intro {
+  margin-top: 0;
+  font-size: 1.15rem;
+}
+.status {
+  color: var(--muted);
+}
+.error {
+  padding: 0.75rem 1rem;
+  border: 3px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--danger);
+  font-weight: 600;
+}
+fieldset {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+legend {
+  padding: 0 0.5rem;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+input:not([type='radio'], [type='checkbox']),
+select {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  font: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+.help {
+  margin: -0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.radios {
+  display: grid;
+  gap: 0.5rem;
+}
+.radios > span {
+  font-weight: 600;
+}
+.radios label,
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 400;
+}
+input[type='radio'],
+input[type='checkbox'] {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+</style>

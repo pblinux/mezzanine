@@ -14,7 +14,9 @@ MELODIES = [Melody("scale", SCALE * 4, 0, BAR_LENGTH, (4, 4)), Melody("held", [E
 
 @pytest.fixture
 def client(tmp_path):
-    app = create_app(MarkovModel(2, metric=True).fit(MELODIES), sessions_dir=tmp_path)
+    soundfont = tmp_path / "test.sf2"
+    soundfont.write_bytes(b"RIFF fake soundfont")
+    app = create_app(MarkovModel(2, metric=True).fit(MELODIES), sessions_dir=tmp_path, soundfont=soundfont)
     with TestClient(app) as client:
         yield client
 
@@ -71,12 +73,14 @@ def test_session_is_logged(client, tmp_path):
     rounds = f"/sessions/{session_id}/rounds"
     assert client.post(rounds, json={"index": 0, "options": options, "action": "select", "selected": 1, "response_time": 2.5}).status_code == 204
     assert client.post(rounds, json={"index": 1, "options": options, "action": "regenerate", "response_time": 1.0}).status_code == 204
+    assert client.post(rounds, json={"index": 2, "options": options, "action": "undo", "response_time": 0.5}).status_code == 204
     assert client.post(f"/sessions/{session_id}/end", json={"phrase": events((62, 2))}).status_code == 204
 
-    start, first, second, end = read_log(tmp_path)
+    start, first, second, third, end = read_log(tmp_path)
     assert start["participant"] == "p01" and start["config"]["scan_ms"] == 1500 and start["session_id"] == session_id
     assert first["selected"] == 1 and first["response_time"] == 2.5 and first["candidates"][1] == options[1]
     assert second["action"] == "regenerate" and second["selected"] is None
+    assert third["action"] == "undo"
     assert end["phrase"] == events((62, 2))
 
 
@@ -102,3 +106,9 @@ def test_sessions_reject_invalid_requests(client, participant, round_body):
         return
     session_id = session.json()["session_id"]
     assert client.post(f"/sessions/{session_id}/rounds", json=round_body).status_code == 422
+
+
+def test_soundfont_is_served(client):
+    response = client.get("/soundfont")
+    assert response.status_code == 200
+    assert response.content == b"RIFF fake soundfont"

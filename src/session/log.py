@@ -43,7 +43,7 @@ class SessionLogger:
     def round(self, index: int, candidates: list, action: str, selected: int | None, response_time: float) -> None:
         """Log one round: the candidates shown and what the person did.
 
-        action is "select", "regenerate", "replay" or "quit"; selected is the 0-based candidate index.
+        action is "select", "regenerate", "replay", "undo", "pause" or "quit"; selected is the 0-based candidate index.
         response_time is measured from the end of the last candidate's playback.
         """
         self._write(

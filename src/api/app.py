@@ -14,8 +14,10 @@ from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from mezzanine.audio.synth import DEFAULT_SOUNDFONT
 from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, load_corpus
 from mezzanine.generator.markov import MarkovModel
 from mezzanine.session.log import SESSIONS_DIR, SessionLogger
@@ -76,9 +78,11 @@ class SessionResponse(BaseModel):
 class RoundRequest(BaseModel):
     index: Annotated[int, Field(ge=0)]
     options: list[list[EventModel]] = Field(description="Options shown in this round, in scan order")
-    action: Literal["select", "regenerate", "replay", "quit"]
+    action: Literal["select", "regenerate", "replay", "undo", "pause", "quit"]
     selected: Annotated[int, Field(ge=0)] | None = None
-    response_time: Annotated[float, Field(ge=0)] = Field(description="Seconds, measured by the client")
+    response_time: Annotated[float, Field(ge=0)] = Field(
+        description="Seconds since the options were shown or the last action, excluding pauses; measured by the client"
+    )
 
 
 class EndRequest(BaseModel):
@@ -90,7 +94,9 @@ def train_model() -> MarkovModel:
     return MarkovModel(MODEL_ORDER, metric=True).fit(melodies)
 
 
-def create_app(model: MarkovModel | None = None, sessions_dir: Path = SESSIONS_DIR) -> FastAPI:
+def create_app(
+    model: MarkovModel | None = None, sessions_dir: Path = SESSIONS_DIR, soundfont: Path = DEFAULT_SOUNDFONT
+) -> FastAPI:
     sessions: dict[str, SessionLogger] = {}
 
     @asynccontextmanager
@@ -117,6 +123,13 @@ def create_app(model: MarkovModel | None = None, sessions_dir: Path = SESSIONS_D
             max_candidates=MAX_CANDIDATES,
             direct_options=[EventModel.of(e) for e in DIRECT_OPTIONS],
         )
+
+    @app.get("/soundfont")
+    def get_soundfont() -> FileResponse:
+        """The SoundFont used by the Python synth, so the browser sounds exactly the same."""
+        if not soundfont.exists():
+            raise HTTPException(404, "SoundFont not downloaded; run scripts/download_data.py")
+        return FileResponse(soundfont, media_type="application/octet-stream", filename=soundfont.name)
 
     @app.post("/candidates")
     def candidates(request: CandidatesRequest) -> CandidatesResponse:

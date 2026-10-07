@@ -91,6 +91,29 @@ Design constraints for the scanning interface:
 - **Preliminary experiments:** Markov model order (1 vs. 2 vs. 3); candidates per round
   (2 vs. 3 vs. 4); effect of scan speed on phrase-building time.
 
+## Technology
+
+- **Generator and session logging:** Python, served locally through a REST API (FastAPI).
+- **Scanning interface:** a web app built with Nuxt, running in the browser.
+- **Audio:** synthesized in the browser from the same General MIDI SoundFont, so sound stays
+  in sync with the visual scanning feedback. FluidSynth (Python) is kept for experiments and
+  the command-line prototype.
+
+Why a web interface:
+
+- **Auditable accessibility.** Web tooling (axe, Lighthouse, screen readers, keyboard
+  navigation) makes it possible to verify the WCAG requirements and report the results, not
+  just state that they were followed.
+- **Precise timing.** Scanning, audio and response times are measured in the browser with
+  `performance.now()`, so network latency never affects the metrics.
+- **Easy to demo.** It runs fully offline on one machine and opens in any browser, including a
+  tablet the audience can try.
+
+A REST API is enough because the interaction is turn-based: the server never needs to push
+data to the client. A native cross-platform app (e.g. Compose Multiplatform) was ruled out: it
+would duplicate the generator and the audio stack per platform, and multi-device support is not
+part of the scope.
+
 ## Getting started
 
 Requirements: Python 3.11+ and [FluidSynth](https://www.fluidsynth.org/).

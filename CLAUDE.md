@@ -25,8 +25,12 @@ principles, data and evaluation plan. This file only holds working instructions.
   or an existing symbolic model.
 - The accessible design principles are hard requirements for the scanning interface, not
   nice-to-haves. Their rationale must be documented for the final report.
-- Scanning interface technology is an open decision (local web page vs. pygame/tkinter): pick
-  whatever iterates fastest and don't over-design it.
+- The scanning interface is a Nuxt web app (client-side only, `ssr: false`) talking to a local
+  FastAPI REST API; see "Technology" in `README.md` for the rationale. The interface and its
+  accessibility are a highlight of the graduation defense, so they deserve care, but keep the
+  rest of the stack simple.
+- Timing-critical work (scan timer, audio, response times) runs in the browser; the backend
+  only generates candidates and stores session logs.
 
 ## Conventions
 

@@ -123,7 +123,7 @@ Requirements: Python 3.11+ and [FluidSynth](https://www.fluidsynth.org/).
 brew install fluid-synth
 
 python3 -m venv .venv
-.venv/bin/pip install -e .
+.venv/bin/pip install -e '.[dev]'
 
 # Download the corpus and the SoundFont into data/
 .venv/bin/python scripts/download_data.py
@@ -133,6 +133,12 @@ python3 -m venv .venv
 
 # Corpus statistics
 .venv/bin/python experiments/explore_corpus.py
+
+# Local API for the scanning interface (docs at http://localhost:8000/docs)
+.venv/bin/uvicorn mezzanine.api.app:app --reload
+
+# Tests
+.venv/bin/python -m pytest
 ```
 
 ## Repository structure
@@ -144,7 +150,9 @@ mezzanine/
 │   ├── input/           # simulated switch + timed scanning
 │   ├── generator/       # generative model (Markov chain)
 │   ├── audio/           # synthesis and output
-│   └── session/         # session logging
+│   ├── session/         # session logging
+│   └── api/             # REST API for the scanning interface
+├── tests/               # automated tests
 ├── scripts/             # setup and utility scripts
 ├── experiments/         # preliminary experiments and corpus exploration
 └── pilot/               # pilot protocol, consent form, data analysis

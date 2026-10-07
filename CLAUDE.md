@@ -44,10 +44,12 @@ principles, data and evaluation plan. This file only holds working instructions.
 ## Commands
 
 ```bash
-.venv/bin/pip install -e .                   # install the package and dependencies
+.venv/bin/pip install -e '.[dev]'            # install the package, dependencies and test tools
 .venv/bin/python scripts/download_data.py    # fetch corpus + SoundFont
 .venv/bin/python scripts/play_note.py        # audio smoke test
 .venv/bin/python experiments/explore_corpus.py
+.venv/bin/uvicorn mezzanine.api.app:app --reload   # local API, docs at /docs
+.venv/bin/python -m pytest                   # tests (they don't need the downloaded corpus)
 ```
 
 FluidSynth comes from Homebrew (`brew install fluid-synth`); `src/audio/synth.py` sets

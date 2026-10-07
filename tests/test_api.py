@@ -1,0 +1,104 @@
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from mezzanine.api.app import BAR_LENGTH, create_app
+from mezzanine.generator.corpus import Event, Melody
+from mezzanine.generator.markov import MarkovModel
+
+# A tiny training set, so the tests don't need the downloaded corpus
+SCALE = [Event(p, 2) for p in (60, 62, 64, 65, 67, 69, 71, 72)]
+MELODIES = [Melody("scale", SCALE * 4, 0, BAR_LENGTH, (4, 4)), Melody("held", [Event(67, 4)] * 8, 0, BAR_LENGTH, (4, 4))]
+
+
+@pytest.fixture
+def client(tmp_path):
+    app = create_app(MarkovModel(2, metric=True).fit(MELODIES), sessions_dir=tmp_path)
+    with TestClient(app) as client:
+        yield client
+
+
+def events(*pairs):
+    return [{"pitch": pitch, "duration": duration} for pitch, duration in pairs]
+
+
+def read_log(directory):
+    (path,) = directory.glob("*.jsonl")
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def test_config_lists_direct_options(client):
+    config = client.get("/config").json()
+    assert config["bar_length"] == BAR_LENGTH
+    assert len(config["direct_options"]) == 9
+    assert config["direct_options"][-1]["pitch"] is None
+
+
+def test_candidates_fill_one_bar_and_are_distinct(client):
+    response = client.post("/candidates", json={"history": events((60, 8), (64, 8)), "count": 2, "seed": 1})
+    bars = response.json()["candidates"]
+    assert response.status_code == 200
+    assert 1 <= len(bars) <= 2
+    assert all(sum(e["duration"] for e in bar) == BAR_LENGTH for bar in bars)
+    assert len({json.dumps(bar) for bar in bars}) == len(bars)
+
+
+def test_candidates_are_reproducible_with_a_seed(client):
+    body = {"history": [], "count": 3, "seed": 7}
+    assert client.post("/candidates", json=body).json() == client.post("/candidates", json=body).json()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"history": events((60, 6))},  # doesn't end on a bar line
+        {"history": [], "count": 5},
+        {"history": events((128, 16))},
+        {"history": events((60, 0))},
+    ],
+)
+def test_candidates_reject_invalid_requests(client, body):
+    assert client.post("/candidates", json=body).status_code == 422
+
+
+def test_session_is_logged(client, tmp_path):
+    session = client.post("/sessions", json={"participant": "p01", "condition": "direct", "config": {"scan_ms": 1500}})
+    assert session.status_code == 201
+    session_id = session.json()["session_id"]
+
+    options = [events((60, 2)), events((62, 2))]
+    rounds = f"/sessions/{session_id}/rounds"
+    assert client.post(rounds, json={"index": 0, "options": options, "action": "select", "selected": 1, "response_time": 2.5}).status_code == 204
+    assert client.post(rounds, json={"index": 1, "options": options, "action": "regenerate", "response_time": 1.0}).status_code == 204
+    assert client.post(f"/sessions/{session_id}/end", json={"phrase": events((62, 2))}).status_code == 204
+
+    start, first, second, end = read_log(tmp_path)
+    assert start["participant"] == "p01" and start["config"]["scan_ms"] == 1500 and start["session_id"] == session_id
+    assert first["selected"] == 1 and first["response_time"] == 2.5 and first["candidates"][1] == options[1]
+    assert second["action"] == "regenerate" and second["selected"] is None
+    assert end["phrase"] == events((62, 2))
+
+
+def test_ended_session_is_gone(client):
+    session_id = client.post("/sessions", json={"participant": "p01", "condition": "ai"}).json()["session_id"]
+    client.post(f"/sessions/{session_id}/end", json={"phrase": []})
+    assert client.post(f"/sessions/{session_id}/end", json={"phrase": []}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "participant, round_body",
+    [
+        ("../escape", None),
+        ("p01", {"index": 0, "options": [events((60, 2))], "action": "select", "response_time": 1}),  # no selection
+        ("p01", {"index": 0, "options": [events((60, 2))], "action": "regenerate", "selected": 0, "response_time": 1}),
+        ("p01", {"index": 0, "options": [events((60, 2))], "action": "select", "selected": 1, "response_time": 1}),
+    ],
+)
+def test_sessions_reject_invalid_requests(client, participant, round_body):
+    session = client.post("/sessions", json={"participant": participant, "condition": "ai"})
+    if round_body is None:
+        assert session.status_code == 422
+        return
+    session_id = session.json()["session_id"]
+    assert client.post(f"/sessions/{session_id}/rounds", json=round_body).status_code == 422

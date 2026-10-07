@@ -21,13 +21,21 @@ def _to_json(value: Any) -> Any:
 
 
 class SessionLogger:
-    def __init__(self, participant: str, condition: str, config: dict[str, Any], directory: Path = SESSIONS_DIR):
+    def __init__(
+        self,
+        participant: str,
+        condition: str,
+        config: dict[str, Any],
+        directory: Path = SESSIONS_DIR,
+        session_id: str | None = None,
+    ):
         directory.mkdir(parents=True, exist_ok=True)
         started = datetime.now(timezone.utc)
-        self.path = directory / f"{started:%Y%m%dT%H%M%S}_{participant}_{condition}.jsonl"
-        self._file = self.path.open("w")
+        suffix = f"_{session_id[:8]}" if session_id else ""
+        self.path = directory / f"{started:%Y%m%dT%H%M%S}_{participant}_{condition}{suffix}.jsonl"
+        self._file = self.path.open("x")  # never overwrite an existing session
         self._t0 = time.monotonic()
-        self._write("start", participant=participant, condition=condition, config=config)
+        self._write("start", participant=participant, condition=condition, config=config, session_id=session_id)
 
     def elapsed(self) -> float:
         return time.monotonic() - self._t0
@@ -35,7 +43,7 @@ class SessionLogger:
     def round(self, index: int, candidates: list, action: str, selected: int | None, response_time: float) -> None:
         """Log one round: the candidates shown and what the person did.
 
-        action is "select", "regenerate" or "quit"; selected is the 0-based candidate index.
+        action is "select", "regenerate", "replay" or "quit"; selected is the 0-based candidate index.
         response_time is measured from the end of the last candidate's playback.
         """
         self._write(

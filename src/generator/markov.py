@@ -1,4 +1,8 @@
-"""Order-n Markov chain over (pitch, duration) events, with backoff to shorter contexts."""
+"""Order-n Markov chain over (pitch, duration) events, with backoff to shorter contexts.
+
+A metric model also conditions on where the next event starts within the bar, so it learns
+which rhythms belong on downbeats, offbeats and bar ends.
+"""
 
 import random
 from collections import Counter, defaultdict
@@ -8,77 +12,102 @@ from mezzanine.generator.corpus import Event, Melody
 
 START = Event(-1, 0)  # padding before the first event of a melody
 
+# (bar length, steps since the last bar line), both in grid steps
+MetricPosition = tuple[int, int]
+
 
 class MarkovModel:
-    def __init__(self, order: int = 2):
+    def __init__(self, order: int = 2, metric: bool = False):
         self.order = order
-        # counts[k][context of length k] -> next-event counts, for every k from 0 to order
-        self.counts: list[defaultdict[tuple[Event, ...], Counter[Event]]] = [
-            defaultdict(Counter) for _ in range(order + 1)
+        self.metric = metric
+        # counts[level][context] -> next-event counts, from the shortest context to the longest.
+        # Plain model: the last 0..order events. Metric model: no context at all, then the
+        # metric position plus the last 0..order events.
+        self.counts: list[defaultdict[tuple, Counter[Event]]] = [
+            defaultdict(Counter) for _ in range(order + 1 + metric)
         ]
+
+    def _contexts(self, history: Sequence[Event], position: MetricPosition | None) -> list[tuple]:
+        """Context keys for every level, shortest first."""
+        padded = [START] * self.order + list(history[max(0, len(history) - self.order) :])
+        recent = [tuple(padded[len(padded) - k :]) if k else () for k in range(self.order + 1)]
+        if not self.metric:
+            return recent
+        if position is None:
+            raise ValueError("A metric model needs the metric position")
+        return [()] + [(position, *events) for events in recent]
 
     def fit(self, melodies: Sequence[Melody]) -> "MarkovModel":
         for melody in melodies:
-            padded = [START] * self.order + melody.events
-            for i in range(self.order, len(padded)):
-                for k in range(self.order + 1):
-                    self.counts[k][tuple(padded[i - k : i])][padded[i]] += 1
+            step = 0  # melodies start on a bar line
+            for i, event in enumerate(melody.events):
+                position = (melody.bar_length, step % melody.bar_length)
+                for level, context in enumerate(self._contexts(melody.events[max(0, i - self.order) : i], position)):
+                    self.counts[level][context][event] += 1
+                step += event.duration
         return self
 
-    def probability(self, event: Event, context: Sequence[Event]) -> float:
-        """Witten-Bell smoothed probability of the event after the context.
+    def probability(self, event: Event, history: Sequence[Event], position: MetricPosition | None = None) -> float:
+        """Witten-Bell smoothed probability of the event after the history.
 
-        Each order interpolates its counts with the next shorter order, giving more weight to
+        Each level interpolates its counts with the next shorter one, giving more weight to
         the shorter one when the context has been followed by many different events. Below
-        order 0 sits a uniform distribution over the training vocabulary plus one unseen event,
-        so every event (including unseen ones) gets a non-zero probability.
+        the shortest level sits a uniform distribution over the training vocabulary plus one
+        unseen event, so every event (including unseen ones) gets a non-zero probability.
         """
         p = 1 / (len(self.counts[0][()]) + 1)
-        padded = [START] * self.order + list(context)
-        for k in range(self.order + 1):
-            options = self.counts[k].get(tuple(padded[len(padded) - k :]))
+        for level, context in enumerate(self._contexts(history, position)):
+            options = self.counts[level].get(context)
             if not options:
                 break  # a longer context can't have been seen if this one wasn't
             total, types = sum(options.values()), len(options)
             p = (options[event] + types * p) / (total + types)
         return p
 
-    def distribution(self, context: Sequence[Event], max_duration: int | None = None) -> Counter[Event]:
+    def distribution(
+        self, history: Sequence[Event], position: MetricPosition | None = None, max_duration: int | None = None
+    ) -> Counter[Event]:
         """Next-event counts for the longest seen context, optionally limited by duration.
 
         Backs off to shorter contexts when the longer one was never seen (or has no event
         short enough to fit).
         """
-        padded = [START] * self.order + list(context)
-        for k in range(self.order, -1, -1):
-            options = self.counts[k].get(tuple(padded[len(padded) - k :]), Counter())
+        contexts = self._contexts(history, position)
+        for level in range(len(contexts) - 1, -1, -1):
+            options = self.counts[level].get(contexts[level], Counter())
             if max_duration is not None:
                 options = Counter({e: c for e, c in options.items() if e.duration <= max_duration})
             if options:
                 return options
         raise ValueError(f"No event fits in {max_duration} steps")
 
-    def sample(self, context: Sequence[Event], rng: random.Random, max_duration: int | None = None) -> Event:
-        options = self.distribution(context, max_duration)
+    def sample(
+        self,
+        history: Sequence[Event],
+        rng: random.Random,
+        position: MetricPosition | None = None,
+        max_duration: int | None = None,
+    ) -> Event:
+        options = self.distribution(history, position, max_duration)
         return rng.choices(list(options), weights=list(options.values()))[0]
 
-    def generate_bar(self, context: Sequence[Event], bar_length: int, rng: random.Random) -> list[Event]:
-        """Continue the context with events that fill exactly one bar."""
+    def generate_bar(self, history: Sequence[Event], bar_length: int, rng: random.Random) -> list[Event]:
+        """Continue the history, which must end on a bar line, with events that fill exactly one bar."""
         bar: list[Event] = []
-        remaining = bar_length
-        while remaining > 0:
-            event = self.sample([*context, *bar], rng, max_duration=remaining)
+        filled = 0
+        while filled < bar_length:
+            event = self.sample([*history, *bar], rng, (bar_length, filled), max_duration=bar_length - filled)
             bar.append(event)
-            remaining -= event.duration
+            filled += event.duration
         return bar
 
     def candidates(
-        self, context: Sequence[Event], bar_length: int, n: int, rng: random.Random, max_attempts: int = 50
+        self, history: Sequence[Event], bar_length: int, n: int, rng: random.Random, max_attempts: int = 50
     ) -> list[list[Event]]:
-        """Generate up to n distinct one-bar continuations of the context."""
+        """Generate up to n distinct one-bar continuations of the history."""
         found: list[list[Event]] = []
         for _ in range(max_attempts):
-            bar = self.generate_bar(context, bar_length, rng)
+            bar = self.generate_bar(history, bar_length, rng)
             if bar not in found:
                 found.append(bar)
                 if len(found) == n:

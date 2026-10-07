@@ -1,6 +1,6 @@
 """Command-line prototype of the core loop: listen to candidates, pick one, repeat.
 
-Usage: python scripts/try_generator.py [--order 2] [--candidates 3] [--bpm 100] [--seed N] [--participant ID]
+Usage: python scripts/try_generator.py [--order 2] [--candidates 3] [--bpm 100] [--seed N] [--participant ID] [--no-metric]
 
 Each run is logged to pilot/sessions/.
 """
@@ -40,16 +40,18 @@ def main() -> None:
     parser.add_argument("--bpm", type=float, default=100)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--participant", default="dev")
+    parser.add_argument("--no-metric", action="store_true", help="ignore the position within the bar")
     args = parser.parse_args()
 
     # Only 4/4 tunes for now, so every candidate is one 4/4 bar
     melodies = [m for m in load_corpus("train") if m.time_signature == (4, 4)]
-    model = MarkovModel(args.order).fit(melodies)
+    model = MarkovModel(args.order, metric=not args.no_metric).fit(melodies)
     rng = random.Random(args.seed)
     step_seconds = 60 / args.bpm / STEPS_PER_BEAT
-    print(f"Order-{args.order} model trained on {len(melodies)} melodies in 4/4.")
+    kind = "plain" if args.no_metric else "metric"
+    print(f"Order-{args.order} {kind} model trained on {len(melodies)} melodies in 4/4.")
 
-    config = {"order": args.order, "candidates": args.candidates, "bpm": args.bpm, "seed": args.seed}
+    config = {"order": args.order, "candidates": args.candidates, "bpm": args.bpm, "seed": args.seed, "metric": not args.no_metric}
     log = SessionLogger(args.participant, "ai", config)
 
     phrase: list[Event] = []

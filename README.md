@@ -64,7 +64,9 @@ Minimal input   →  Timed        →  Generative model     →  User        →
 
 Design constraints for the scanning interface:
 
-- Scan time is **adjustable**, never fixed.
+- Scan time is **adjustable**, never fixed. A short reaction test with the switch suggests a
+  starting value (1.5 × the 90th percentile of the participant's reactions, at least 1 s); the
+  facilitator decides whether to use it.
 - Redundant feedback: visual **and** auditory, never color alone.
 - Large selection target, with minimum WCAG AA contrast (4.5:1).
 - Predictable scan order, consistent across sessions.

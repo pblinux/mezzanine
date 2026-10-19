@@ -1,4 +1,5 @@
 import type { Condition, Scale } from './useApi'
+import type { Calibration } from '~/utils/calibration'
 
 export interface Settings {
   participant: string
@@ -14,6 +15,8 @@ export interface Settings {
   scale: Scale
   bpm: number
   voice: boolean
+  /** Latest reaction-time calibration; only valid for the participant it was measured with. */
+  calibration: Calibration | null
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -26,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   scale: 'any',
   bpm: 100,
   voice: true,
+  calibration: null,
 }
 
 const STORAGE_KEY = 'mezzanine.settings'

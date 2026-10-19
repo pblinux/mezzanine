@@ -31,6 +31,23 @@ onMounted(async () => {
   }
 })
 
+// A calibration only describes the participant it was measured with
+const calibration = computed(() =>
+  settings.value.calibration?.participant === settings.value.participant ? settings.value.calibration : null,
+)
+watch(() => settings.value.participant, (participant) => {
+  if (settings.value.calibration && settings.value.calibration.participant !== participant) {
+    settings.value.calibration = null
+  }
+})
+
+async function calibrate() {
+  if (!canStart.value) return
+  save()
+  await audio.unlock()
+  await navigateTo('/calibrate')
+}
+
 async function start() {
   if (!canStart.value) return
   save()
@@ -88,6 +105,18 @@ function resetDefaults() {
           Time per highlighted item (seconds)
           <input v-model.number="scanSeconds" type="number" min="0.5" max="10" step="0.1" required>
         </label>
+        <div class="calibration">
+          <p v-if="calibration" class="help-inline">
+            Calibrated with this participant: 90% of reactions within
+            {{ (calibration.p90Ms / 1000).toFixed(1) }} s, suggested {{ (calibration.suggestedMs / 1000).toFixed(1) }} s.
+          </p>
+          <p v-else class="help-inline">
+            Not calibrated yet. A short reaction test with the switch suggests a comfortable time.
+          </p>
+          <button type="button" class="secondary" :disabled="!canStart" @click="calibrate">
+            {{ calibration ? 'Calibrate again' : 'Calibrate scan speed' }}
+          </button>
+        </div>
         <label>
           Ignore presses closer than (milliseconds)
           <input v-model.number="settings.ignoreRepeatMs" type="number" min="0" max="2000" step="50" required>
@@ -203,6 +232,15 @@ select {
   margin: -0.75rem 0 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+.calibration {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.help-inline {
+  margin: 0;
+  color: var(--muted);
 }
 .radios {
   display: grid;

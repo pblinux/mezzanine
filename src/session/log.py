@@ -40,14 +40,30 @@ class SessionLogger:
     def elapsed(self) -> float:
         return time.monotonic() - self._t0
 
-    def round(self, index: int, candidates: list, action: str, selected: int | None, response_time: float) -> None:
+    def round(
+        self,
+        index: int,
+        candidates: list,
+        action: str,
+        selected: int | None,
+        response_time: float,
+        press_latency: float | None = None,
+    ) -> None:
         """Log one round: the candidates shown and what the person did.
 
-        action is "select", "regenerate", "replay", "undo", "pause" or "quit"; selected is the 0-based candidate index.
-        response_time is measured from the end of the last candidate's playback.
+        action is "select", "regenerate", "replay", "undo", "pause" or "quit"; selected is the
+        0-based candidate index. response_time is the time the person took to act, as measured
+        by the caller. press_latency, when known, is the time from the chosen item's highlight
+        to the switch press.
         """
         self._write(
-            "round", index=index, candidates=candidates, action=action, selected=selected, response_time=response_time
+            "round",
+            index=index,
+            candidates=candidates,
+            action=action,
+            selected=selected,
+            response_time=response_time,
+            press_latency=press_latency,
         )
 
     def end(self, phrase: list) -> None:

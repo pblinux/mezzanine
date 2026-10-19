@@ -59,8 +59,15 @@ const groups = computed<ScanGroup[]>(() => [
 const scanner = useScanner({ groups, settings, onSelect })
 
 /** Log an action for the current options. Logging never blocks the person playing. */
-function log(action: RoundAction, selected: number | null = null) {
-  const round = { index: roundIndex++, options: options.value, action, selected, response_time: clock.seconds() }
+function log(action: RoundAction, selected: number | null = null, pressLatency: number | null = null) {
+  const round = {
+    index: roundIndex++,
+    options: options.value,
+    action,
+    selected,
+    response_time: clock.seconds(),
+    press_latency: pressLatency,
+  }
   clock.reset()
   api.logRound(sessionId.value, round).catch(() => { logErrors.value++ })
 }
@@ -71,40 +78,40 @@ async function loadOptions() {
     : config!.direct_options[settings.value.scale].map(note => [note])
 }
 
-async function onSelect(group: ScanGroup, item: ScanItem) {
+async function onSelect(group: ScanGroup, item: ScanItem, pressLatency: number) {
   if (group.id === 'options') {
     const index = group.items.indexOf(item)
-    log('select', index)
+    log('select', index, pressLatency)
     choices.value.push(options.value[index]!)
     if (isAi) await loadOptions()
     return
   }
   switch (item.id) {
     case 'listen':
-      log('replay')
+      log('replay', null, pressLatency)
       await audio.play(phrase.value, secondsPerStep)
       break
     case 'regenerate':
-      log('regenerate')
+      log('regenerate', null, pressLatency)
       await loadOptions()
       break
     case 'undo':
-      log('undo')
+      log('undo', null, pressLatency)
       if (choices.value.pop() && isAi) await loadOptions()
       break
     case 'pause':
-      log('pause')
+      log('pause', null, pressLatency)
       clock.pause()
       scanner.pause()
       break
     case 'finish':
-      await finish()
+      await finish(pressLatency)
       break
   }
 }
 
-async function finish() {
-  log('quit')
+async function finish(pressLatency: number) {
+  log('quit', null, pressLatency)
   scanner.stop()
   finished.value = true
   try {

@@ -20,7 +20,8 @@ export interface ScanGroup {
 interface ScannerOptions {
   groups: Ref<ScanGroup[]>
   settings: Ref<Settings>
-  onSelect: (group: ScanGroup, item: ScanItem) => void | Promise<void>
+  /** pressLatency: seconds from the item's highlight to the press. */
+  onSelect: (group: ScanGroup, item: ScanItem, pressLatency: number) => void | Promise<void>
 }
 
 /**
@@ -43,6 +44,7 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
   const itemIndex = ref(0)
   let loops = 0
   let lastPress = -Infinity
+  let highlightedAt = 0
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const group = computed(() => groups.value[groupIndex.value])
@@ -60,6 +62,7 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
   function show() {
     clearFeedback()
     if (!running.value || paused.value || !group.value) return
+    highlightedAt = performance.now()
     audio.cue('step')
     let duration = settings.value.scanMs
     if (level.value === 'group') {
@@ -125,11 +128,12 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
       show()
     }
     else if (group.value && item.value) {
+      const pressLatency = Math.round(now - highlightedAt) / 1000
       clearFeedback()
       audio.cue('select')
       busy.value = true
       try {
-        await onSelect(group.value, item.value)
+        await onSelect(group.value, item.value, pressLatency)
       }
       finally {
         busy.value = false

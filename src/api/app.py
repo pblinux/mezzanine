@@ -89,6 +89,9 @@ class RoundRequest(BaseModel):
     response_time: Annotated[float, Field(ge=0)] = Field(
         description="Seconds since the options were shown or the last action, excluding pauses; measured by the client"
     )
+    press_latency: Annotated[float, Field(ge=0)] | None = Field(
+        default=None, description="Seconds from the chosen item's highlight to the switch press, when scanned"
+    )
 
 
 class EndRequest(BaseModel):
@@ -167,7 +170,9 @@ def create_app(
         if request.selected is not None and request.selected >= len(request.options):
             raise HTTPException(422, "selected is out of range")
         options = [[e.to_event() for e in option] for option in request.options]
-        log.round(request.index, options, request.action, request.selected, request.response_time)
+        log.round(
+            request.index, options, request.action, request.selected, request.response_time, request.press_latency
+        )
 
     @app.post("/sessions/{session_id}/end", status_code=204)
     def end_session(session_id: str, request: EndRequest) -> None:

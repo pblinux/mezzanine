@@ -22,6 +22,8 @@ export interface RoundLog {
   selected?: number | null
   /** Seconds since the options were shown or the last action, excluding pauses. */
   response_time: number
+  /** Seconds from the chosen item's highlight to the switch press, when scanned. */
+  press_latency?: number | null
 }
 
 /** Typed client for the local FastAPI server. */

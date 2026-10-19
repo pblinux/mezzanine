@@ -1,6 +1,6 @@
 """Command-line prototype of the core loop: listen to candidates, pick one, repeat.
 
-Usage: python scripts/try_generator.py [--order 2] [--candidates 3] [--bpm 100] [--seed N] [--participant ID] [--no-metric]
+Usage: python scripts/try_generator.py [--order 2] [--candidates 3] [--bpm 100] [--seed N] [--participant ID] [--no-metric] [--scale any|major|pentatonic]
 
 Each run is logged to pilot/sessions/.
 """
@@ -14,6 +14,7 @@ import pretty_midi
 from mezzanine.audio.synth import Synth
 from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, load_corpus
 from mezzanine.generator.markov import MarkovModel
+from mezzanine.generator.scales import SCALES
 from mezzanine.session.log import SessionLogger
 
 BAR_LENGTH = 4 * STEPS_PER_BEAT  # one 4/4 bar
@@ -41,6 +42,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int)
     parser.add_argument("--participant", default="dev")
     parser.add_argument("--no-metric", action="store_true", help="ignore the position within the bar")
+    parser.add_argument("--scale", choices=list(SCALES), default="any")
     args = parser.parse_args()
 
     # Only 4/4 tunes for now, so every candidate is one 4/4 bar
@@ -51,7 +53,7 @@ def main() -> None:
     kind = "plain" if args.no_metric else "metric"
     print(f"Order-{args.order} {kind} model trained on {len(melodies)} melodies in 4/4.")
 
-    config = {"order": args.order, "candidates": args.candidates, "bpm": args.bpm, "seed": args.seed, "metric": not args.no_metric}
+    config = {"order": args.order, "candidates": args.candidates, "bpm": args.bpm, "seed": args.seed, "metric": not args.no_metric, "scale": args.scale}
     log = SessionLogger(args.participant, "ai", config)
 
     phrase: list[Event] = []
@@ -60,7 +62,7 @@ def main() -> None:
     with Synth() as synth:
         while True:
             if not options:
-                options = model.candidates(phrase, BAR_LENGTH, args.candidates, rng)
+                options = model.candidates(phrase, BAR_LENGTH, args.candidates, rng, SCALES[args.scale])
             for i, bar in enumerate(options, 1):
                 print(f"  [{i}] {describe(bar)}")
                 play(synth, bar, step_seconds)

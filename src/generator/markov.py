@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from collections.abc import Sequence
 
 from mezzanine.generator.corpus import Event, Melody
+from mezzanine.generator.scales import in_scale
 
 START = Event(-1, 0)  # padding before the first event of a melody
 
@@ -65,21 +66,31 @@ class MarkovModel:
         return p
 
     def distribution(
-        self, history: Sequence[Event], position: MetricPosition | None = None, max_duration: int | None = None
+        self,
+        history: Sequence[Event],
+        position: MetricPosition | None = None,
+        max_duration: int | None = None,
+        scale: frozenset[int] | None = None,
     ) -> Counter[Event]:
-        """Next-event counts for the longest seen context, optionally limited by duration.
+        """Next-event counts for the longest seen context, optionally limited by duration and scale.
 
-        Backs off to shorter contexts when the longer one was never seen (or has no event
-        short enough to fit).
+        Backs off to shorter contexts when the longer one was never seen (or has no event that
+        fits in the remaining time and belongs to the scale).
         """
         contexts = self._contexts(history, position)
         for level in range(len(contexts) - 1, -1, -1):
             options = self.counts[level].get(contexts[level], Counter())
-            if max_duration is not None:
-                options = Counter({e: c for e, c in options.items() if e.duration <= max_duration})
+            if max_duration is not None or scale is not None:
+                options = Counter(
+                    {
+                        e: c
+                        for e, c in options.items()
+                        if (max_duration is None or e.duration <= max_duration) and in_scale(e, scale)
+                    }
+                )
             if options:
                 return options
-        raise ValueError(f"No event fits in {max_duration} steps")
+        raise ValueError(f"No event in the scale fits in {max_duration} steps")
 
     def sample(
         self,
@@ -87,27 +98,36 @@ class MarkovModel:
         rng: random.Random,
         position: MetricPosition | None = None,
         max_duration: int | None = None,
+        scale: frozenset[int] | None = None,
     ) -> Event:
-        options = self.distribution(history, position, max_duration)
+        options = self.distribution(history, position, max_duration, scale)
         return rng.choices(list(options), weights=list(options.values()))[0]
 
-    def generate_bar(self, history: Sequence[Event], bar_length: int, rng: random.Random) -> list[Event]:
+    def generate_bar(
+        self, history: Sequence[Event], bar_length: int, rng: random.Random, scale: frozenset[int] | None = None
+    ) -> list[Event]:
         """Continue the history, which must end on a bar line, with events that fill exactly one bar."""
         bar: list[Event] = []
         filled = 0
         while filled < bar_length:
-            event = self.sample([*history, *bar], rng, (bar_length, filled), max_duration=bar_length - filled)
+            event = self.sample([*history, *bar], rng, (bar_length, filled), bar_length - filled, scale)
             bar.append(event)
             filled += event.duration
         return bar
 
     def candidates(
-        self, history: Sequence[Event], bar_length: int, n: int, rng: random.Random, max_attempts: int = 50
+        self,
+        history: Sequence[Event],
+        bar_length: int,
+        n: int,
+        rng: random.Random,
+        scale: frozenset[int] | None = None,
+        max_attempts: int = 50,
     ) -> list[list[Event]]:
         """Generate up to n distinct one-bar continuations of the history."""
         found: list[list[Event]] = []
         for _ in range(max_attempts):
-            bar = self.generate_bar(history, bar_length, rng)
+            bar = self.generate_bar(history, bar_length, rng, scale)
             if bar not in found:
                 found.append(bar)
                 if len(found) == n:

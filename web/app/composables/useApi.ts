@@ -5,8 +5,12 @@ export interface ApiConfig {
   bar_length: number
   min_candidates: number
   max_candidates: number
-  direct_options: NoteEvent[]
+  scales: Scale[]
+  /** Direct-condition options for each scale. */
+  direct_options: Record<Scale, NoteEvent[]>
 }
+
+export type Scale = 'any' | 'major' | 'pentatonic'
 
 export type Condition = 'ai' | 'direct'
 export type RoundAction = 'select' | 'regenerate' | 'replay' | 'undo' | 'pause' | 'quit'
@@ -28,8 +32,8 @@ export function useApi() {
   return {
     soundfontUrl: `${base}/soundfont`,
     config: () => api<ApiConfig>('/config'),
-    candidates: (history: NoteEvent[], count: number) =>
-      api<{ candidates: NoteEvent[][] }>('/candidates', { method: 'POST', body: { history, count } })
+    candidates: (history: NoteEvent[], count: number, scale: Scale) =>
+      api<{ candidates: NoteEvent[][] }>('/candidates', { method: 'POST', body: { history, count, scale } })
         .then(r => r.candidates),
     startSession: (participant: string, condition: Condition, config: Record<string, unknown>) =>
       api<{ session_id: string }>('/sessions', { method: 'POST', body: { participant, condition, config } })

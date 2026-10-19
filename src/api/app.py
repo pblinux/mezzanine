@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from mezzanine.audio.synth import DEFAULT_SOUNDFONT
 from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, load_corpus
 from mezzanine.generator.markov import MarkovModel
+from mezzanine.generator.scales import SCALES, in_scale
 from mezzanine.session.log import SESSIONS_DIR, SessionLogger
 
 BAR_LENGTH = 4 * STEPS_PER_BEAT  # the interface works in 4/4
@@ -51,12 +52,17 @@ class ConfigResponse(BaseModel):
     bar_length: int
     min_candidates: int
     max_candidates: int
-    direct_options: list[EventModel]
+    scales: list[str]
+    direct_options: dict[str, list[EventModel]] = Field(description="Direct-condition options for each scale")
+
+
+Scale = Literal[tuple(SCALES)]  # type: ignore[valid-type]
 
 
 class CandidatesRequest(BaseModel):
     history: list[EventModel] = Field(default_factory=list, description="Phrase so far; must end on a bar line")
     count: Annotated[int, Field(ge=MIN_CANDIDATES, le=MAX_CANDIDATES)] = 3
+    scale: Scale = "any"
     seed: int | None = None
 
 
@@ -121,7 +127,11 @@ def create_app(
             bar_length=BAR_LENGTH,
             min_candidates=MIN_CANDIDATES,
             max_candidates=MAX_CANDIDATES,
-            direct_options=[EventModel.of(e) for e in DIRECT_OPTIONS],
+            scales=list(SCALES),
+            # Both conditions use the same notes, so the comparison stays fair under any scale
+            direct_options={
+                name: [EventModel.of(e) for e in DIRECT_OPTIONS if in_scale(e, scale)] for name, scale in SCALES.items()
+            },
         )
 
     @app.get("/soundfont")
@@ -136,7 +146,8 @@ def create_app(
         if sum(e.duration for e in request.history) % BAR_LENGTH:
             raise HTTPException(422, "The history must end on a bar line")
         history = [e.to_event() for e in request.history]
-        bars = app.state.model.candidates(history, BAR_LENGTH, request.count, random.Random(request.seed))
+        rng = random.Random(request.seed)
+        bars = app.state.model.candidates(history, BAR_LENGTH, request.count, rng, SCALES[request.scale])
         return CandidatesResponse(candidates=[[EventModel.of(e) for e in bar] for bar in bars])
 
     @app.post("/sessions", status_code=201)

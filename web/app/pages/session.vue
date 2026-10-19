@@ -67,8 +67,8 @@ function log(action: RoundAction, selected: number | null = null) {
 
 async function loadOptions() {
   options.value = isAi
-    ? await api.candidates(phrase.value, settings.value.candidates)
-    : config!.direct_options.map(note => [note])
+    ? await api.candidates(phrase.value, settings.value.candidates, settings.value.scale)
+    : config!.direct_options[settings.value.scale].map(note => [note])
 }
 
 async function onSelect(group: ScanGroup, item: ScanItem) {

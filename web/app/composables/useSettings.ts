@@ -1,4 +1,4 @@
-import type { Condition } from './useApi'
+import type { Condition, Scale } from './useApi'
 
 export interface Settings {
   participant: string
@@ -10,6 +10,8 @@ export interface Settings {
   /** Full passes over a group's items before scanning returns to the groups. */
   itemLoops: number
   candidates: number
+  /** Notes both conditions may use. */
+  scale: Scale
   bpm: number
   voice: boolean
 }
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ignoreRepeatMs: 300,
   itemLoops: 2,
   candidates: 3,
+  scale: 'any',
   bpm: 100,
   voice: true,
 }

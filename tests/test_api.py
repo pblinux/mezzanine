@@ -30,11 +30,22 @@ def read_log(directory):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
-def test_config_lists_direct_options(client):
+def test_config_lists_direct_options_per_scale(client):
     config = client.get("/config").json()
     assert config["bar_length"] == BAR_LENGTH
-    assert len(config["direct_options"]) == 9
-    assert config["direct_options"][-1]["pitch"] is None
+    assert config["scales"] == ["any", "major", "pentatonic"]
+    assert len(config["direct_options"]["any"]) == 9
+    assert config["direct_options"]["any"][-1]["pitch"] is None
+    # C D E G A C, plus the rest
+    assert [e["pitch"] for e in config["direct_options"]["pentatonic"]] == [60, 62, 64, 67, 69, 72, None]
+
+
+def test_candidates_stay_in_the_scale(client):
+    # The training scale includes F and B, which the pentatonic scale leaves out
+    for seed in range(20):
+        body = {"history": events((64, 8), (65, 8)), "count": 3, "scale": "pentatonic", "seed": seed}
+        bars = client.post("/candidates", json=body).json()["candidates"]
+        assert all(e["pitch"] is None or e["pitch"] % 12 in {0, 2, 4, 7, 9} for bar in bars for e in bar)
 
 
 def test_candidates_fill_one_bar_and_are_distinct(client):
@@ -58,6 +69,7 @@ def test_candidates_are_reproducible_with_a_seed(client):
         {"history": [], "count": 5},
         {"history": events((128, 16))},
         {"history": events((60, 0))},
+        {"history": [], "scale": "lydian"},
     ],
 )
 def test_candidates_reject_invalid_requests(client, body):

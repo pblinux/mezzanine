@@ -117,6 +117,17 @@ function resetDefaults() {
           </select>
         </label>
         <label>
+          Notes
+          <select v-model="settings.scale" aria-describedby="scale-help">
+            <option value="any">Any: as learned from the corpus</option>
+            <option value="major">Major scale</option>
+            <option value="pentatonic">Pentatonic: no clashing notes</option>
+          </select>
+        </label>
+        <p id="scale-help" class="help">
+          Applies to both conditions, so they always use the same notes.
+        </p>
+        <label>
           Tempo (beats per minute)
           <input v-model.number="settings.bpm" type="number" min="40" max="200" required>
         </label>

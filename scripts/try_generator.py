@@ -1,6 +1,6 @@
 """Command-line prototype of the core loop: listen to candidates, pick one, repeat.
 
-Usage: python scripts/try_generator.py [--order 2] [--candidates 3] [--bpm 100] [--seed N] [--participant ID] [--no-metric] [--scale any|major|pentatonic]
+Usage: python scripts/try_generator.py [--order 1] [--candidates 3] [--bpm 100] [--seed N] [--participant ID] [--no-metric] [--scale any|major|pentatonic]
 
 Each run is logged to pilot/sessions/.
 """
@@ -36,7 +36,7 @@ def play(synth: Synth, events: list[Event], step_seconds: float) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--order", type=int, default=2)
+    parser.add_argument("--order", type=int, default=1)
     parser.add_argument("--candidates", type=int, default=3)
     parser.add_argument("--bpm", type=float, default=100)
     parser.add_argument("--seed", type=int)
@@ -46,7 +46,7 @@ def main() -> None:
     args = parser.parse_args()
 
     # Only 4/4 tunes for now, so every candidate is one 4/4 bar
-    melodies = [m for m in load_corpus("train") if m.time_signature == (4, 4)]
+    melodies = [m for m in load_corpus("development") if m.time_signature == (4, 4)]
     model = MarkovModel(args.order, metric=not args.no_metric).fit(melodies)
     rng = random.Random(args.seed)
     step_seconds = 60 / args.bpm / STEPS_PER_BEAT

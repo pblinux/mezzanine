@@ -1,4 +1,4 @@
-"""Harmonic coherence of generated bars, compared with the held-out test melodies.
+"""Harmonic coherence of generated bars, compared with unseen melodies (validation, or test with --final).
 
 Metrics, all computed per bar in 4/4 (melodies are transposed to C):
 - in key: share of notes in the C major scale.
@@ -11,7 +11,7 @@ Metrics, all computed per bar in 4/4 (melodies are transposed to C):
 These follow common practice for evaluating symbolic music generation: compare simple musical
 statistics of generated and real music instead of judging single outputs.
 
-Usage: python experiments/harmonic_coherence.py [order] [bars]
+Usage: python experiments/harmonic_coherence.py [order] [bars] [--final]
 """
 
 import random
@@ -20,7 +20,7 @@ from collections import Counter
 
 from bar_rhythm import STEPS_PER_BEAT, corpus_bars, generated_bars, onset_steps
 
-from mezzanine.generator.corpus import Event, load_corpus
+from mezzanine.generator.corpus import Event, experiment_splits
 from mezzanine.generator.markov import MarkovModel
 from mezzanine.generator.scales import SCALES
 
@@ -55,22 +55,26 @@ def coherence(bars: list[list[Event]], reference: dict[int, float]) -> dict[str,
 
 
 def main() -> None:
-    order = int(sys.argv[1]) if len(sys.argv) > 1 else 2
-    count = int(sys.argv[2]) if len(sys.argv) > 2 else 2000
-    train = [m for m in load_corpus("train") if m.time_signature == (4, 4)]
-    test_bars = corpus_bars([m for m in load_corpus("test") if m.time_signature == (4, 4)])
-    reference = pitch_class_histogram(test_bars)
+    final = "--final" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--final"]
+    order = int(args[0]) if args else 1
+    count = int(args[1]) if len(args) > 1 else 2000
+    fit, evaluate = (
+        [m for m in melodies if m.time_signature == (4, 4)] for melodies in experiment_splits(final)
+    )
+    real_bars = corpus_bars(evaluate)
+    reference = pitch_class_histogram(real_bars)
 
-    model = MarkovModel(order, metric=True).fit(train)
-    baseline = MarkovModel(0, metric=False).fit(train)  # note frequencies only, no context
+    model = MarkovModel(order, metric=True).fit(fit)
+    baseline = MarkovModel(0, metric=False).fit(fit)  # note frequencies only, no context
     rows = [
-        ("test corpus", test_bars),
+        ("test corpus" if final else "validation", real_bars),
         ("no context", generated_bars(baseline, count, random.Random(0))),
         *((f"order {order}, {name}", generated_bars(model, count, random.Random(0), scale)) for name, scale in SCALES.items()),
     ]
 
-    print(f"Harmonic coherence, {count} generated bars per model ({len(test_bars)} test bars)")
-    names = list(coherence(test_bars, reference))
+    print(f"Harmonic coherence, {count} generated bars per model ({len(real_bars)} real bars)")
+    names = list(coherence(real_bars, reference))
     print(f"{'source':>22}  " + "  ".join(f"{n:>13}" for n in names))
     for source, bars in rows:
         values = coherence(bars, reference)

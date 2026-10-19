@@ -1,7 +1,13 @@
 """Load the Nottingham melodies as sequences of (pitch, duration) events.
 
 Every melody is transposed so its tonic is C, and timing is quantized to a sixteenth-note
-grid. A fixed, hash-based split keeps a held-out test set apart from the training data.
+grid. A fixed, hash-based split assigns each melody to train, validation or test:
+
+- train: fits the models compared during development;
+- validation: compares those models and picks variants;
+- test: held out until the end, to report the chosen model once.
+
+"development" (train + validation) fits the final model, the one the app uses.
 """
 
 import hashlib
@@ -14,6 +20,8 @@ MELODY_DIR = Path(__file__).resolve().parents[2] / "data" / "corpus" / "nottingh
 
 STEPS_PER_BEAT = 4  # sixteenth-note grid, with the quarter note as the beat
 TEST_FRACTION = 0.15
+VALIDATION_FRACTION = 0.15
+SPLITS = ("train", "validation", "test", "development", "all")
 
 
 @dataclass(frozen=True)
@@ -31,10 +39,14 @@ class Melody:
     time_signature: tuple[int, int]
 
 
-def is_test(name: str) -> bool:
-    """Assign a melody to the held-out test set, stable across runs and machines."""
+def split_of(name: str) -> str:
+    """Assign a melody to "train", "validation" or "test", stable across runs and machines."""
     bucket = int(hashlib.md5(name.encode()).hexdigest(), 16) % 100
-    return bucket < TEST_FRACTION * 100
+    if bucket < TEST_FRACTION * 100:
+        return "test"
+    if bucket < (TEST_FRACTION + VALIDATION_FRACTION) * 100:
+        return "validation"
+    return "train"
 
 
 def transposition_to_c(key_number: int) -> int:
@@ -74,11 +86,35 @@ def load_melody(path: Path) -> Melody:
     return Melody(path.stem, events, start, bar_length, (ts.numerator, ts.denominator))
 
 
-def load_corpus(split: str = "train", melody_dir: Path = MELODY_DIR) -> list[Melody]:
-    """Load the "train", "test" or "all" melodies."""
-    if split not in ("train", "test", "all"):
+def in_split(name: str, split: str) -> bool:
+    if split not in SPLITS:
         raise ValueError(f"Unknown split: {split}")
-    paths = sorted(melody_dir.glob("*.mid"))
-    if split != "all":
-        paths = [p for p in paths if is_test(p.stem) == (split == "test")]
-    return [load_melody(p) for p in paths]
+    if split == "all":
+        return True
+    if split == "development":
+        return split_of(name) != "test"
+    return split_of(name) == split
+
+
+def load_corpus(split: str = "train", melody_dir: Path = MELODY_DIR) -> list[Melody]:
+    """Load the melodies of one split (see SPLITS)."""
+    return [load_melody(p) for p in sorted(melody_dir.glob("*.mid")) if in_split(p.stem, split)]
+
+
+def fold_of(name: str, folds: int) -> int:
+    """Cross-validation fold of a melody, stable across runs and machines."""
+    return int(hashlib.sha1(name.encode()).hexdigest(), 16) % folds
+
+
+def cross_validation_folds(folds: int = 5) -> list[tuple[list[Melody], list[Melody]]]:
+    """(fit, evaluate) pairs over the development melodies; the test split is never touched."""
+    development = load_corpus("development")
+    return [
+        ([m for m in development if fold_of(m.name, folds) != k], [m for m in development if fold_of(m.name, folds) == k])
+        for k in range(folds)
+    ]
+
+
+def experiment_splits(final: bool) -> tuple[list[Melody], list[Melody]]:
+    """(fit, evaluate) melodies: train and validation while developing, development and test at the end."""
+    return (load_corpus("development"), load_corpus("test")) if final else (load_corpus("train"), load_corpus("validation"))

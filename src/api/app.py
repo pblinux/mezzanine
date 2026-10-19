@@ -24,7 +24,7 @@ from mezzanine.generator.scales import SCALES, in_scale
 from mezzanine.session.log import SESSIONS_DIR, SessionLogger
 
 BAR_LENGTH = 4 * STEPS_PER_BEAT  # the interface works in 4/4
-MODEL_ORDER = 2  # best held-out perplexity, see experiments/markov_order.py
+MODEL_ORDER = 1  # best cross-validated perplexity (with the metric position), see experiments/markov_order.py
 MIN_CANDIDATES, MAX_CANDIDATES = 2, 4
 
 # Direct mapping condition (no AI): one note of the C major scale, or a rest, per selection
@@ -99,7 +99,8 @@ class EndRequest(BaseModel):
 
 
 def train_model() -> MarkovModel:
-    melodies = [m for m in load_corpus("train") if m.time_signature == (4, 4)]
+    # The final model learns from all non-test melodies
+    melodies = [m for m in load_corpus("development") if m.time_signature == (4, 4)]
     return MarkovModel(MODEL_ORDER, metric=True).fit(melodies)
 
 

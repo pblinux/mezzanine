@@ -5,14 +5,16 @@ corpus. A model that ignores the metric position tends to overuse them, especial
 of a bar, where only short events still fit. This compares held-out test bars with bars
 generated with and without the metric position.
 
-Usage: python experiments/bar_rhythm.py [order] [bars]
+Usage: python experiments/bar_rhythm.py [order] [bars] [--final]
+
+Compares with validation bars while developing; --final uses the test split (see markov_order.py).
 """
 
 import random
 import sys
 from collections.abc import Iterable
 
-from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, load_corpus
+from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, experiment_splits
 from mezzanine.generator.markov import MarkovModel
 
 BAR_LENGTH = 4 * STEPS_PER_BEAT
@@ -68,16 +70,19 @@ def generated_bars(
 
 
 def main() -> None:
-    order = int(sys.argv[1]) if len(sys.argv) > 1 else 2
-    count = int(sys.argv[2]) if len(sys.argv) > 2 else 2000
-    train = [m for m in load_corpus("train") if m.time_signature == (4, 4)]
-    test = [m for m in load_corpus("test") if m.time_signature == (4, 4)]
+    final = "--final" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--final"]
+    order = int(args[0]) if args else 1
+    count = int(args[1]) if len(args) > 1 else 2000
+    fit, evaluate = (
+        [m for m in melodies if m.time_signature == (4, 4)] for melodies in experiment_splits(final)
+    )
 
     print(f"Share of onsets on weak sixteenths, order {order}, {count} generated bars per model")
     print(f"{'source':>14}  {'overall':>7}  {'1st half':>8}  {'last beat':>9}")
-    rows = [("test corpus", corpus_bars(test))]
+    rows = [("test corpus" if final else "validation", corpus_bars(evaluate))]
     for metric in (False, True):
-        model = MarkovModel(order, metric).fit(train)
+        model = MarkovModel(order, metric).fit(fit)
         rows.append(("metric" if metric else "plain", generated_bars(model, count, random.Random(0))))
     for name, bars in rows:
         overall, first_half, last_beat = weak_onset_rates(bars)

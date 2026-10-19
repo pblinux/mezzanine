@@ -49,6 +49,8 @@ Minimal input   →  Timed        →  Generative model     →  User        →
   corpus in this phase.
 - Output through a software synthesizer (no hardware dependency).
 - Session logging (selection times, chosen sequences) for evaluation.
+- Optional scale constraint (major or pentatonic) applied to both conditions; the pentatonic
+  scale has no clashing notes, a common choice in music therapy.
 - Accessible design principles applied to the scanning interface.
 
 **Future work:**
@@ -90,6 +92,10 @@ Design constraints for the scanning interface:
   against the held-out test set.
 - **Preliminary experiments:** Markov model order (1 vs. 2 vs. 3); candidates per round
   (2 vs. 3 vs. 4); effect of scan speed on phrase-building time.
+- **Musical coherence of generated bars**, compared with held-out melodies: perplexity,
+  rhythm (onsets on weak sixteenths), share of notes in key, stable tones on strong beats,
+  stepwise motion vs. leaps, and pitch-class distribution overlap
+  (`experiments/markov_order.py`, `bar_rhythm.py`, `harmonic_coherence.py`).
 
 ## Technology
 

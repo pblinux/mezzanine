@@ -53,29 +53,36 @@ def corpus_bars(melodies) -> list[list[Event]]:
     return bars
 
 
-def generated_bars(model: MarkovModel, count: int, rng: random.Random) -> list[list[Event]]:
+def generated_bars(
+    model: MarkovModel, count: int, rng: random.Random, scale: frozenset[int] | None = None
+) -> list[list[Event]]:
     """Generate phrases of four bars, each bar continuing the previous ones."""
     bars: list[list[Event]] = []
     while len(bars) < count:
         phrase: list[Event] = []
         for _ in range(4):
-            bar = model.generate_bar(phrase, BAR_LENGTH, rng)
+            bar = model.generate_bar(phrase, BAR_LENGTH, rng, scale)
             bars.append(bar)
             phrase += bar
     return bars[:count]
 
 
-order = int(sys.argv[1]) if len(sys.argv) > 1 else 2
-count = int(sys.argv[2]) if len(sys.argv) > 2 else 2000
-train = [m for m in load_corpus("train") if m.time_signature == (4, 4)]
-test = [m for m in load_corpus("test") if m.time_signature == (4, 4)]
+def main() -> None:
+    order = int(sys.argv[1]) if len(sys.argv) > 1 else 2
+    count = int(sys.argv[2]) if len(sys.argv) > 2 else 2000
+    train = [m for m in load_corpus("train") if m.time_signature == (4, 4)]
+    test = [m for m in load_corpus("test") if m.time_signature == (4, 4)]
 
-print(f"Share of onsets on weak sixteenths, order {order}, {count} generated bars per model")
-print(f"{'source':>14}  {'overall':>7}  {'1st half':>8}  {'last beat':>9}")
-rows = [("test corpus", corpus_bars(test))]
-for metric in (False, True):
-    model = MarkovModel(order, metric).fit(train)
-    rows.append(("metric" if metric else "plain", generated_bars(model, count, random.Random(0))))
-for name, bars in rows:
-    overall, first_half, last_beat = weak_onset_rates(bars)
-    print(f"{name:>14}  {overall:>7.1%}  {first_half:>8.1%}  {last_beat:>9.1%}")
+    print(f"Share of onsets on weak sixteenths, order {order}, {count} generated bars per model")
+    print(f"{'source':>14}  {'overall':>7}  {'1st half':>8}  {'last beat':>9}")
+    rows = [("test corpus", corpus_bars(test))]
+    for metric in (False, True):
+        model = MarkovModel(order, metric).fit(train)
+        rows.append(("metric" if metric else "plain", generated_bars(model, count, random.Random(0))))
+    for name, bars in rows:
+        overall, first_half, last_beat = weak_onset_rates(bars)
+        print(f"{name:>14}  {overall:>7.1%}  {first_half:>8.1%}  {last_beat:>9.1%}")
+
+
+if __name__ == "__main__":
+    main()

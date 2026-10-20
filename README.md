@@ -56,6 +56,8 @@ Minimal input   →  Timed        →  Generative model     →  User        →
   with a cadence on the length chosen in the setup (4 or 8 bars).
 - Diverse options: the generator samples twice as many bars as it offers and keeps the most
   different ones, so a round never wastes the person's time on near-identical options.
+- Take the music home: at the end of a session the phrase can be downloaded as MIDI (melody and
+  chord tracks) or as audio rendered with the same SoundFont.
 - Harmonic accompaniment (optional): chords under the melody, one per half-bar, from a hidden
   Markov model learned from the Nottingham chord annotations. Chords are chosen left to right, so
   bars already chosen keep the chords they were heard with.

@@ -40,6 +40,9 @@ export function useApi() {
         method: 'POST',
         body: { history, count, scale, phrase_length: phraseLength },
       }),
+    /** The phrase as a file to keep: MIDI, or audio rendered with the app's SoundFont. */
+    exportPhrase: (events: NoteEvent[], bpm: number, accompaniment: boolean, format: 'midi' | 'wav') =>
+      api<Blob>('/export', { method: 'POST', body: { events, bpm, accompaniment, format }, responseType: 'blob' }),
     /** Chords for a whole phrase, one per complete half-bar. */
     harmonize: (events: NoteEvent[]) =>
       api<{ chords: Chord[] }>('/harmonize', { method: 'POST', body: { events } }).then(r => r.chords),

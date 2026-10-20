@@ -96,6 +96,24 @@ async function loadOptions() {
   }
 }
 
+const downloadStatus = ref('')
+
+async function download(format: 'midi' | 'wav') {
+  downloadStatus.value = t('session.preparing')
+  try {
+    const file = await api.exportPhrase(phrase.value, settings.value.bpm, settings.value.accompaniment, format)
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(file)
+    link.download = `mezzanine-phrase.${format === 'midi' ? 'mid' : 'wav'}`
+    link.click()
+    URL.revokeObjectURL(link.href)
+    downloadStatus.value = t('session.downloaded')
+  }
+  catch {
+    downloadStatus.value = t('session.downloadError')
+  }
+}
+
 /** Play the whole phrase, over its chords when accompaniment is on. */
 async function playPhrase() {
   let chords: Chord[] = []
@@ -210,7 +228,7 @@ function isHighlighted(id: string) {
       <span v-if="logErrors" class="log-error" role="alert">
         {{ t('session.logErrors', logErrors) }}
       </span>
-      <span v-else class="hint">{{ t('session.escHint') }}</span>
+      <span v-else-if="!finished" class="hint">{{ t('session.escHint') }}</span>
     </header>
 
     <div v-if="startError" class="start-error" role="alert">
@@ -295,10 +313,19 @@ function isHighlighted(id: string) {
         <button type="button" @click="playPhrase">
           {{ t('session.playPhrase') }}
         </button>
+        <button type="button" class="secondary" :disabled="!phrase.length" @click="download('midi')">
+          {{ t('session.downloadMidi') }}
+        </button>
+        <button type="button" class="secondary" :disabled="!phrase.length" @click="download('wav')">
+          {{ t('session.downloadAudio') }}
+        </button>
         <NuxtLink to="/" class="button secondary">
           {{ t('session.newSession') }}
         </NuxtLink>
       </div>
+      <p class="download-status" role="status">
+        {{ downloadStatus }}
+      </p>
     </section>
   </main>
 </template>
@@ -413,6 +440,10 @@ function isHighlighted(id: string) {
 }
 .done h2 {
   margin-top: 0;
+}
+.download-status {
+  min-height: 1.5em;
+  color: var(--muted);
 }
 .done-actions {
   display: flex;

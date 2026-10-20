@@ -60,7 +60,12 @@
     "summaryBars": "La frase tiene {n} compás. | La frase tiene {n} compases.",
     "summaryNotes": "La frase tiene {n} nota. | La frase tiene {n} notas.",
     "playPhrase": "Tocar la frase",
-    "newSession": "Nueva sesión"
+    "newSession": "Nueva sesión",
+    "downloadMidi": "Descargar MIDI",
+    "downloadAudio": "Descargar audio (WAV)",
+    "preparing": "Preparando el archivo…",
+    "downloaded": "Descarga lista.",
+    "downloadError": "No se pudo crear el archivo. Revisa la API."
   },
   "phrase": {
     "heading": "Tu frase",
@@ -95,7 +100,20 @@
     "msgFinished": "Calibración terminada."
   },
   "notes": {
-    "names": ["Do", "Do♯", "Re", "Mi♭", "Mi", "Fa", "Fa♯", "Sol", "La♭", "La", "Si♭", "Si"],
+    "names": [
+      "Do",
+      "Do♯",
+      "Re",
+      "Mi♭",
+      "Mi",
+      "Fa",
+      "Fa♯",
+      "Sol",
+      "La♭",
+      "La",
+      "Si♭",
+      "Si"
+    ],
     "high": "{note} agudo",
     "low": "{note} grave",
     "rest": "Silencio",

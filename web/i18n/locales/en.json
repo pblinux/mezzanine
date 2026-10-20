@@ -60,7 +60,12 @@
     "summaryBars": "The phrase has {n} bar. | The phrase has {n} bars.",
     "summaryNotes": "The phrase has {n} note. | The phrase has {n} notes.",
     "playPhrase": "Play the phrase",
-    "newSession": "New session"
+    "newSession": "New session",
+    "downloadMidi": "Download MIDI",
+    "downloadAudio": "Download audio (WAV)",
+    "preparing": "Preparing the file…",
+    "downloaded": "Download ready.",
+    "downloadError": "Couldn't create the file. Check the API."
   },
   "phrase": {
     "heading": "Your phrase",
@@ -95,7 +100,20 @@
     "msgFinished": "Calibration finished."
   },
   "notes": {
-    "names": ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"],
+    "names": [
+      "C",
+      "C♯",
+      "D",
+      "E♭",
+      "E",
+      "F",
+      "F♯",
+      "G",
+      "A♭",
+      "A",
+      "B♭",
+      "B"
+    ],
     "high": "high {note}",
     "low": "low {note}",
     "rest": "Rest",

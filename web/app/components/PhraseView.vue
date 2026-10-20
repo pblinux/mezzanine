@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { describeEvents, type NoteEvent } from '~/utils/music'
+import { describeEvents, totalSteps, type NoteEvent } from '~/utils/music'
 
 const props = defineProps<{
   events: NoteEvent[]
   barLength: number
+  phraseLength: number
 }>()
+
+/** The bar being built now (1-based), or null once the phrase is complete. */
+const currentBar = computed(() => {
+  const bar = Math.floor(totalSteps(props.events) / props.barLength) + 1
+  return bar <= props.phraseLength ? bar : null
+})
 
 /** Split the phrase into bars for display; the last one may be incomplete. */
 const bars = computed(() => {
@@ -29,6 +36,9 @@ const bars = computed(() => {
   <section class="phrase" aria-labelledby="phrase-heading">
     <h2 id="phrase-heading">
       Your phrase
+      <span class="progress">
+        · {{ currentBar ? `bar ${currentBar} of ${phraseLength}` : `${phraseLength} bars done` }}
+      </span>
     </h2>
     <p v-if="!events.length" class="empty">
       Nothing yet. Choose an option to start.
@@ -50,6 +60,10 @@ const bars = computed(() => {
 .phrase h2 {
   margin: 0 0 0.5rem;
   font-size: 1.25rem;
+}
+.progress {
+  font-weight: 400;
+  color: var(--muted);
 }
 .empty {
   margin: 0;

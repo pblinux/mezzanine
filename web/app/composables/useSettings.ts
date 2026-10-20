@@ -13,6 +13,8 @@ export interface Settings {
   candidates: number
   /** Notes both conditions may use. */
   scale: Scale
+  /** Bars per phrase: the generator aims its cadence at the last one. */
+  phraseLength: number
   bpm: number
   voice: boolean
   /** Latest reaction-time calibration; only valid for the participant it was measured with. */
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   itemLoops: 2,
   candidates: 3,
   scale: 'any',
+  phraseLength: 4,
   bpm: 100,
   voice: true,
   calibration: null,

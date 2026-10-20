@@ -74,7 +74,7 @@ function log(action: RoundAction, selected: number | null = null, pressLatency: 
 
 async function loadOptions() {
   options.value = isAi
-    ? await api.candidates(phrase.value, settings.value.candidates, settings.value.scale)
+    ? await api.candidates(phrase.value, settings.value.candidates, settings.value.scale, settings.value.phraseLength)
     : config!.direct_options[settings.value.scale].map(note => [note])
 }
 
@@ -189,7 +189,7 @@ function isHighlighted(id: string) {
     </div>
 
     <div v-if="config" class="phrase-area">
-      <PhraseView :events="phrase" :bar-length="config.bar_length" />
+      <PhraseView :events="phrase" :bar-length="config.bar_length" :phrase-length="settings.phraseLength" />
     </div>
 
     <template v-if="!finished && !startError">

@@ -6,6 +6,7 @@ export interface ApiConfig {
   min_candidates: number
   max_candidates: number
   scales: Scale[]
+  phrase_lengths: number[]
   /** Direct-condition options for each scale. */
   direct_options: Record<Scale, NoteEvent[]>
 }
@@ -34,8 +35,11 @@ export function useApi() {
   return {
     soundfontUrl: `${base}/soundfont`,
     config: () => api<ApiConfig>('/config'),
-    candidates: (history: NoteEvent[], count: number, scale: Scale) =>
-      api<{ candidates: NoteEvent[][] }>('/candidates', { method: 'POST', body: { history, count, scale } })
+    candidates: (history: NoteEvent[], count: number, scale: Scale, phraseLength: number) =>
+      api<{ candidates: NoteEvent[][] }>('/candidates', {
+        method: 'POST',
+        body: { history, count, scale, phrase_length: phraseLength },
+      })
         .then(r => r.candidates),
     startSession: (participant: string, condition: Condition, config: Record<string, unknown>) =>
       api<{ session_id: string }>('/sessions', { method: 'POST', body: { participant, condition, config } })

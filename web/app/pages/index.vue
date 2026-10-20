@@ -157,6 +157,16 @@ function resetDefaults() {
           Applies to both conditions, so they always use the same notes.
         </p>
         <label>
+          Phrase length (bars)
+          <select v-model.number="settings.phraseLength" aria-describedby="phrase-help">
+            <option :value="4">4</option>
+            <option :value="8">8</option>
+          </select>
+        </label>
+        <p id="phrase-help" class="help">
+          Generated options close the phrase on its last bar. You can keep going after it.
+        </p>
+        <label>
           Tempo (beats per minute)
           <input v-model.number="settings.bpm" type="number" min="40" max="200" required>
         </label>

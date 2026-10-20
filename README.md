@@ -54,6 +54,8 @@ Minimal input   →  Timed        →  Generative model     →  User        →
 - Phrase-aware generation: the model knows each bar's role in the phrase (last bar, end of the
   first half, or other), learned from the corpus' 8-bar phrases, so options close the phrase
   with a cadence on the length chosen in the setup (4 or 8 bars).
+- Diverse options: the generator samples twice as many bars as it offers and keeps the most
+  different ones, so a round never wastes the person's time on near-identical options.
 - Accessible design principles applied to the scanning interface.
 
 **Future work:**
@@ -102,8 +104,9 @@ Design constraints for the scanning interface:
 - **Musical coherence of generated bars**, compared with held-out melodies: perplexity,
   rhythm (onsets on weak sixteenths), share of notes in key, stable tones on strong beats,
   stepwise motion vs. leaps, and pitch-class distribution overlap
-  (`experiments/markov_order.py`, `bar_rhythm.py`, `harmonic_coherence.py`), and cadences at
-  phrase ends (`phrase_cadence.py`).
+  (`experiments/markov_order.py`, `bar_rhythm.py`, `harmonic_coherence.py`), cadences at
+  phrase ends (`phrase_cadence.py`), and how different the options in a round are
+  (`candidate_diversity.py`).
 
 ## Technology
 

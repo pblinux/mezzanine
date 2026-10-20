@@ -40,3 +40,23 @@ def test_candidates_fill_the_bar_and_respect_the_scale():
     bars = model.candidates([], BAR, 3, random.Random(1), scale=frozenset({0, 2, 4, 7, 9}))
     assert all(sum(e.duration for e in bar) == BAR for bar in bars)
     assert all(e.pitch is None or e.pitch % 12 in {0, 2, 4, 7, 9} for bar in bars for e in bar)
+
+
+def test_rare_contexts_still_give_enough_candidates():
+    # Only one continuation was ever seen at the cadence, but the person still needs options
+    model = MarkovModel(1, metric=True, phrase_length=8).fit([cadence_melody()])
+    history = [Event(64, 2)] * 8 * 3
+    bars = model.candidates(history, BAR, 3, random.Random(0), phrase_length=4)
+    assert len(bars) == 3
+    assert [Event(60, BAR)] in bars  # the learned cadence is still offered
+
+
+def test_pool_keeps_the_most_different_candidates():
+    from mezzanine.generator.diversity import bar_distance, select_diverse
+
+    a = [Event(60, 16)]
+    near_a = [Event(60, 8), Event(60, 8)]
+    far = [Event(72, 4), Event(None, 4), Event(67, 4), Event(64, 4)]
+    assert bar_distance(a, a) == 0
+    assert bar_distance(a, near_a) < bar_distance(a, far)
+    assert select_diverse([a, near_a, far], 2) == [a, far]

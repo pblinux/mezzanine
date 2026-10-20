@@ -11,6 +11,7 @@ from collections import Counter, defaultdict
 from collections.abc import Sequence
 
 from mezzanine.generator.corpus import Event, Melody
+from mezzanine.generator.diversity import select_diverse
 from mezzanine.generator.scales import in_scale
 
 START = Event(-1, 0)  # padding before the first event of a melody
@@ -97,14 +98,16 @@ class MarkovModel:
         max_duration: int | None = None,
         scale: frozenset[int] | None = None,
         phrase_length: int | None = None,
+        skip_levels: int = 0,
     ) -> Counter[Event]:
         """Next-event counts for the longest seen context, optionally limited by duration and scale.
 
         Backs off to shorter contexts when the longer one was never seen (or has no event that
-        fits in the remaining time and belongs to the scale).
+        fits in the remaining time and belongs to the scale). skip_levels ignores that many of
+        the most specific levels, to get more varied options than a rare context allows.
         """
         contexts = self._contexts(history, position, phrase_length)
-        for level in range(len(contexts) - 1, -1, -1):
+        for level in range(len(contexts) - 1 - skip_levels, -1, -1):
             options = self.counts[level].get(contexts[level], Counter())
             if max_duration is not None or scale is not None:
                 options = Counter(
@@ -126,8 +129,9 @@ class MarkovModel:
         max_duration: int | None = None,
         scale: frozenset[int] | None = None,
         phrase_length: int | None = None,
+        skip_levels: int = 0,
     ) -> Event:
-        options = self.distribution(history, position, max_duration, scale, phrase_length)
+        options = self.distribution(history, position, max_duration, scale, phrase_length, skip_levels)
         return rng.choices(list(options), weights=list(options.values()))[0]
 
     def generate_bar(
@@ -137,6 +141,7 @@ class MarkovModel:
         rng: random.Random,
         scale: frozenset[int] | None = None,
         phrase_length: int | None = None,
+        skip_levels: int = 0,
     ) -> list[Event]:
         """Continue the history, which must end on a bar line, with events that fill exactly one bar."""
         start = sum(e.duration for e in history)
@@ -144,7 +149,9 @@ class MarkovModel:
         filled = 0
         while filled < bar_length:
             position = (bar_length, start + filled)
-            event = self.sample([*history, *bar], rng, position, bar_length - filled, scale, phrase_length)
+            event = self.sample(
+                [*history, *bar], rng, position, bar_length - filled, scale, phrase_length, skip_levels
+            )
             bar.append(event)
             filled += event.duration
         return bar
@@ -157,14 +164,25 @@ class MarkovModel:
         rng: random.Random,
         scale: frozenset[int] | None = None,
         phrase_length: int | None = None,
+        pool: int | None = None,
         max_attempts: int = 50,
     ) -> list[list[Event]]:
-        """Generate up to n distinct one-bar continuations of the history."""
+        """Generate up to n distinct one-bar continuations of the history.
+
+        With pool > n, samples that many distinct bars and keeps the n most different from
+        each other (see diversity.select_diverse); otherwise keeps the first n distinct samples.
+        If a rare context can't produce n distinct bars, the most specific context levels are
+        skipped one at a time until it can.
+        """
+        target = max(n, pool or n)
         found: list[list[Event]] = []
-        for _ in range(max_attempts):
-            bar = self.generate_bar(history, bar_length, rng, scale, phrase_length)
-            if bar not in found:
-                found.append(bar)
-                if len(found) == n:
-                    break
-        return found
+        for skip_levels in range(len(self.counts)):
+            for _ in range(max(max_attempts, target)):
+                bar = self.generate_bar(history, bar_length, rng, scale, phrase_length, skip_levels)
+                if bar not in found:
+                    found.append(bar)
+                    if len(found) == target:
+                        return select_diverse(found, n)
+            if len(found) >= n:
+                break
+        return select_diverse(found, n)

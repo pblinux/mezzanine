@@ -29,6 +29,9 @@ MODEL_ORDER = 1  # best cross-validated perplexity (with the metric position), s
 # cadences (experiments/phrase_cadence.py); requests choose the length of the phrase being built.
 TRAINING_PHRASE_LENGTH = 8
 PHRASE_LENGTHS = (4, 8)
+# Sample twice as many bars as needed and offer the most different ones: removes near-duplicate
+# options without changing the music's style (experiments/candidate_diversity.py)
+POOL_FACTOR = 2
 MIN_CANDIDATES, MAX_CANDIDATES = 2, 4
 
 # Direct mapping condition (no AI): one note of the C major scale, or a rest, per selection
@@ -159,7 +162,13 @@ def create_app(
         history = [e.to_event() for e in request.history]
         rng = random.Random(request.seed)
         bars = app.state.model.candidates(
-            history, BAR_LENGTH, request.count, rng, SCALES[request.scale], request.phrase_length
+            history,
+            BAR_LENGTH,
+            request.count,
+            rng,
+            SCALES[request.scale],
+            request.phrase_length,
+            pool=POOL_FACTOR * request.count,
         )
         return CandidatesResponse(candidates=[[EventModel.of(e) for e in bar] for bar in bars])
 
@@ -171,6 +180,7 @@ def create_app(
             "model_order": MODEL_ORDER,
             "metric": True,
             "training_phrase_length": TRAINING_PHRASE_LENGTH,
+            "candidate_pool_factor": POOL_FACTOR,
         }
         sessions[session_id] = SessionLogger(
             request.participant, request.condition, config, sessions_dir, session_id

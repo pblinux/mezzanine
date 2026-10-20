@@ -1,7 +1,11 @@
 import type { Condition, Scale } from './useApi'
 import type { Calibration } from '~/utils/calibration'
 
+export type Locale = 'en' | 'es'
+
 export interface Settings {
+  /** Language of the interface and the voice. */
+  locale: Locale
   participant: string
   condition: Condition
   /** Time each item stays highlighted, in milliseconds. */
@@ -23,7 +27,12 @@ export interface Settings {
   calibration: Calibration | null
 }
 
+function browserLocale(): Locale {
+  return import.meta.client && navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en'
+}
+
 export const DEFAULT_SETTINGS: Settings = {
+  locale: browserLocale(),
   participant: '',
   condition: 'ai',
   scanMs: 1500,

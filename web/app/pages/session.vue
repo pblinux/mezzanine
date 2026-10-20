@@ -2,10 +2,12 @@
 // The core loop: scan the options and controls with one switch, build the phrase, log every action
 import type { RoundAction } from '~/composables/useApi'
 import type { ScanGroup, ScanItem } from '~/composables/useScanner'
-import { describeEvents, noteName, stepSeconds, totalSteps, type Chord, type NoteEvent } from '~/utils/music'
+import { stepSeconds, totalSteps, type Chord, type NoteEvent } from '~/utils/music'
 import { Stopwatch } from '~/utils/stopwatch'
 
-useHead({ title: 'Mezzanine · Session' })
+const { t } = useI18n()
+const { noteLabel, describe } = useMusicText()
+useHead({ title: () => t('session.pageTitle') })
 
 const api = useApi()
 const audio = useAudio()
@@ -32,22 +34,23 @@ const clock = new Stopwatch()
 let roundIndex = 0
 
 function optionLabel(option: NoteEvent[], index: number) {
-  return isAi ? `Option ${index + 1}` : noteName(option[0]!.pitch)
+  return isAi ? t('session.option', { n: index + 1 }) : noteLabel(option[0]!.pitch)
 }
 
-const CONTROLS: { id: string, label: string, aiOnly?: boolean }[] = [
-  { id: 'listen', label: 'Listen to the phrase' },
-  { id: 'regenerate', label: 'New options', aiOnly: true },
-  { id: 'undo', label: 'Undo' },
-  { id: 'pause', label: 'Pause' },
-  { id: 'finish', label: 'Finish' },
+// Labels are message keys under "session", translated when shown or spoken
+const CONTROLS: { id: string, aiOnly?: boolean }[] = [
+  { id: 'listen' },
+  { id: 'regenerate', aiOnly: true },
+  { id: 'undo' },
+  { id: 'pause' },
+  { id: 'finish' },
 ]
 const controls = CONTROLS.filter(c => isAi || !c.aiOnly)
 
 const groups = computed<ScanGroup[]>(() => [
   {
     id: 'options',
-    label: isAi ? 'Options' : 'Notes',
+    label: isAi ? t('session.options') : t('session.notes'),
     items: options.value.map((option, i): ScanItem => ({
       id: `option-${i}`,
       label: optionLabel(option, i),
@@ -58,7 +61,7 @@ const groups = computed<ScanGroup[]>(() => [
       minMs: isAi ? totalSteps(option) * secondsPerStep * 1000 + 400 : 0,
     })),
   },
-  { id: 'controls', label: 'Controls', items: controls.map(c => ({ id: c.id, label: c.label })) },
+  { id: 'controls', label: t('session.controls'), items: controls.map(c => ({ id: c.id, label: t(`session.${c.id}`) })) },
 ])
 
 const scanner = useScanner({ groups, settings, onSelect })
@@ -185,7 +188,7 @@ onMounted(async () => {
     await loadOptions()
   }
   catch {
-    startError.value = 'Couldn\'t start the session. Check that the API is running, then go back and try again.'
+    startError.value = t('session.startError')
     return
   }
   window.addEventListener('keydown', onKey)
@@ -203,17 +206,17 @@ function isHighlighted(id: string) {
 <template>
   <main class="session" @pointerdown="onPointer">
     <header class="top">
-      <span>Participant <strong>{{ settings.participant }}</strong> · {{ isAi ? 'AI' : 'Direct' }}</span>
+      <span><strong>{{ t('session.participant', { id: settings.participant }) }}</strong> · {{ isAi ? t('session.conditionAi') : t('session.conditionDirect') }}</span>
       <span v-if="logErrors" class="log-error" role="alert">
-        {{ logErrors }} log write(s) failed. Check the API.
+        {{ t('session.logErrors', logErrors) }}
       </span>
-      <span v-else class="hint">Esc pauses</span>
+      <span v-else class="hint">{{ t('session.escHint') }}</span>
     </header>
 
     <div v-if="startError" class="start-error" role="alert">
       <p>{{ startError }}</p>
       <NuxtLink to="/" class="button">
-        Back to setup
+        {{ t('session.backToSetup') }}
       </NuxtLink>
     </div>
 
@@ -228,7 +231,7 @@ function isHighlighted(id: string) {
         aria-labelledby="options-heading"
       >
         <h2 id="options-heading">
-          <span class="scan-marker" aria-hidden="true">▶</span>{{ isAi ? 'Options' : 'Notes' }}
+          <span class="scan-marker" aria-hidden="true">▶</span>{{ isAi ? t('session.options') : t('session.notes') }}
         </h2>
         <ul class="options" :class="isAi ? 'ai' : 'direct'">
           <li
@@ -237,7 +240,7 @@ function isHighlighted(id: string) {
             class="scan-target option"
             :class="{ highlighted: isHighlighted(`option-${i}`) }"
             :aria-current="isHighlighted(`option-${i}`) ? 'true' : undefined"
-            :aria-label="isAi ? `Option ${i + 1}: ${describeEvents(option)}` : optionLabel(option, i)"
+            :aria-label="isAi ? t('session.optionAria', { n: i + 1, notes: describe(option) }) : optionLabel(option, i)"
           >
             <span class="option-label">
               <span class="scan-marker" aria-hidden="true">▶</span>{{ optionLabel(option, i) }}
@@ -255,7 +258,7 @@ function isHighlighted(id: string) {
         aria-labelledby="controls-heading"
       >
         <h2 id="controls-heading">
-          <span class="scan-marker" aria-hidden="true">▶</span>Controls
+          <span class="scan-marker" aria-hidden="true">▶</span>{{ t('session.controls') }}
         </h2>
         <ul class="controls">
           <li
@@ -265,35 +268,35 @@ function isHighlighted(id: string) {
             :class="{ highlighted: isHighlighted(control.id) }"
             :aria-current="isHighlighted(control.id) ? 'true' : undefined"
           >
-            <span class="scan-marker" aria-hidden="true">▶</span>{{ control.label }}
+            <span class="scan-marker" aria-hidden="true">▶</span>{{ t(`session.${control.id}`) }}
           </li>
         </ul>
       </section>
 
       <!-- Announces the highlighted group or item to screen readers -->
       <p class="sr-only" aria-live="polite">
-        {{ scanner.paused.value ? 'Paused' : scanner.currentLabel.value }}
+        {{ scanner.paused.value ? t('session.paused') : scanner.currentLabel.value }}
       </p>
 
       <div v-if="scanner.paused.value" class="paused" role="status">
         <p class="paused-title">
-          Paused
+          {{ t('session.paused') }}
         </p>
-        <p>Press the switch to continue.</p>
+        <p>{{ t('session.pressToContinue') }}</p>
       </div>
     </template>
 
     <section v-else class="done" aria-labelledby="done-heading">
       <h2 id="done-heading">
-        Session finished
+        {{ t('session.finished') }}
       </h2>
-      <p>The phrase has {{ choices.length }} {{ isAi ? 'bar(s)' : 'note(s)' }}.</p>
+      <p>{{ t(isAi ? 'session.summaryBars' : 'session.summaryNotes', choices.length) }}</p>
       <div class="done-actions">
         <button type="button" @click="playPhrase">
-          Play the phrase
+          {{ t('session.playPhrase') }}
         </button>
         <NuxtLink to="/" class="button secondary">
-          New session
+          {{ t('session.newSession') }}
         </NuxtLink>
       </div>
     </section>
@@ -351,13 +354,13 @@ function isHighlighted(id: string) {
 .options.ai {
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
 }
+/* Wide enough for the longest note label in any language ("Do agudo", "Silencio") */
 .options.direct {
-  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 }
 .options.direct .option {
   padding-left: 2.25rem;
   font-size: 1.4rem;
-  white-space: nowrap;
 }
 .controls {
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));

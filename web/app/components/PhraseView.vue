@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { describeEvents, totalSteps, type NoteEvent } from '~/utils/music'
+import { totalSteps, type NoteEvent } from '~/utils/music'
 
 const props = defineProps<{
   events: NoteEvent[]
   barLength: number
   phraseLength: number
 }>()
+
+const { t } = useI18n()
+const { describe } = useMusicText()
 
 /** The bar being built now (1-based), or null once the phrase is complete. */
 const currentBar = computed(() => {
@@ -35,20 +38,20 @@ const bars = computed(() => {
 <template>
   <section class="phrase" aria-labelledby="phrase-heading">
     <h2 id="phrase-heading">
-      Your phrase
+      {{ t('phrase.heading') }}
       <span class="progress">
-        · {{ currentBar ? `bar ${currentBar} of ${phraseLength}` : `${phraseLength} bars done` }}
+        · {{ currentBar ? t('phrase.barOf', { bar: currentBar, total: phraseLength }) : t('phrase.barsDone', { total: phraseLength }) }}
       </span>
     </h2>
     <p v-if="!events.length" class="empty">
-      Nothing yet. Choose an option to start.
+      {{ t('phrase.empty') }}
     </p>
     <ol v-else class="bars">
       <li
         v-for="(bar, i) in bars"
         :key="i"
         class="bar"
-        :aria-label="`Bar ${i + 1}: ${describeEvents(bar)}`"
+        :aria-label="t('phrase.barAria', { n: i + 1, notes: describe(bar) })"
       >
         <BarView :events="bar" :steps="barLength" />
       </li>

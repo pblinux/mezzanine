@@ -2,7 +2,8 @@
 // Facilitator setup: who is playing, which condition, and the scanning settings
 import { DEFAULT_SETTINGS } from '~/composables/useSettings'
 
-useHead({ title: 'Mezzanine · New session' })
+const { t } = useI18n()
+useHead({ title: () => t('setup.pageTitle') })
 
 const api = useApi()
 const audio = useAudio()
@@ -27,7 +28,7 @@ onMounted(async () => {
     await audio.load(api.soundfontUrl)
   }
   catch {
-    loadError.value = `Couldn't reach the Mezzanine API at ${useRuntimeConfig().public.apiBase}. Is it running?`
+    loadError.value = t('setup.loadError', { url: useRuntimeConfig().public.apiBase })
   }
 })
 
@@ -56,30 +57,41 @@ async function start() {
 }
 
 function resetDefaults() {
-  settings.value = { ...DEFAULT_SETTINGS, participant: settings.value.participant }
+  const { locale, participant } = settings.value
+  settings.value = { ...DEFAULT_SETTINGS, locale, participant }
 }
+
+// The language applies right away, so remember it right away too
+watch(() => settings.value.locale, save)
 </script>
 
 <template>
   <main class="setup">
     <h1>Mezzanine</h1>
     <p class="intro">
-      Build a musical phrase with a single switch. Set up the session, then hand over the switch
-      (Space, Enter or a click anywhere).
+      {{ t('setup.intro') }}
     </p>
 
     <p v-if="loadError" class="error" role="alert">
       {{ loadError }}
     </p>
     <p v-else role="status" class="status">
-      {{ audio.ready.value ? 'Sounds loaded. Ready to start.' : 'Loading sounds…' }}
+      {{ audio.ready.value ? t('setup.ready') : t('setup.loading') }}
     </p>
 
     <form @submit.prevent="start">
+      <label class="language">
+        {{ t('setup.language') }}
+        <select v-model="settings.locale">
+          <option value="es" lang="es">Español</option>
+          <option value="en" lang="en">English</option>
+        </select>
+      </label>
+
       <fieldset>
-        <legend>Session</legend>
+        <legend>{{ t('setup.session') }}</legend>
         <label>
-          Participant ID
+          {{ t('setup.participant') }}
           <input
             v-model.trim="settings.participant"
             required
@@ -89,52 +101,54 @@ function resetDefaults() {
           >
         </label>
         <p id="participant-help" class="help">
-          Letters, numbers, “-” and “_” only. Don't use names.
+          {{ t('setup.participantHelp') }}
         </p>
 
         <div role="radiogroup" aria-labelledby="condition-label" class="radios">
-          <span id="condition-label">Condition</span>
-          <label><input v-model="settings.condition" type="radio" value="ai"> AI: choose between generated bars</label>
-          <label><input v-model="settings.condition" type="radio" value="direct"> Direct: choose one note at a time</label>
+          <span id="condition-label">{{ t('setup.condition') }}</span>
+          <label><input v-model="settings.condition" type="radio" value="ai"> {{ t('setup.conditionAi') }}</label>
+          <label><input v-model="settings.condition" type="radio" value="direct"> {{ t('setup.conditionDirect') }}</label>
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>Scanning</legend>
+        <legend>{{ t('setup.scanning') }}</legend>
         <label>
-          Time per highlighted item (seconds)
+          {{ t('setup.scanTime') }}
           <input v-model.number="scanSeconds" type="number" min="0.5" max="10" step="0.1" required>
         </label>
         <div class="calibration">
           <p v-if="calibration" class="help-inline">
-            Calibrated with this participant: 90% of reactions within
-            {{ (calibration.p90Ms / 1000).toFixed(1) }} s, suggested {{ (calibration.suggestedMs / 1000).toFixed(1) }} s.
+            {{ t('setup.calibrated', {
+              p90: (calibration.p90Ms / 1000).toFixed(1),
+              suggested: (calibration.suggestedMs / 1000).toFixed(1),
+            }) }}
           </p>
           <p v-else class="help-inline">
-            Not calibrated yet. A short reaction test with the switch suggests a comfortable time.
+            {{ t('setup.notCalibrated') }}
           </p>
           <button type="button" class="secondary" :disabled="!canStart" @click="calibrate">
-            {{ calibration ? 'Calibrate again' : 'Calibrate scan speed' }}
+            {{ calibration ? t('setup.calibrateAgain') : t('setup.calibrate') }}
           </button>
         </div>
         <label>
-          Ignore presses closer than (milliseconds)
+          {{ t('setup.ignoreRepeat') }}
           <input v-model.number="settings.ignoreRepeatMs" type="number" min="0" max="2000" step="50" required>
         </label>
         <label>
-          Passes over a group before going back
+          {{ t('setup.itemLoops') }}
           <input v-model.number="settings.itemLoops" type="number" min="1" max="5" required>
         </label>
         <label class="checkbox">
           <input v-model="settings.voice" type="checkbox" :disabled="!speech.supported">
-          Speak group and control names
+          {{ t('setup.voice') }}
         </label>
       </fieldset>
 
       <fieldset>
-        <legend>Music</legend>
+        <legend>{{ t('setup.music') }}</legend>
         <label>
-          Options per round (AI condition)
+          {{ t('setup.candidates') }}
           <select v-model.number="settings.candidates">
             <option
               v-for="n in [2, 3, 4]"
@@ -146,42 +160,42 @@ function resetDefaults() {
           </select>
         </label>
         <label>
-          Notes
+          {{ t('setup.notes') }}
           <select v-model="settings.scale" aria-describedby="scale-help">
-            <option value="any">Any: as learned from the corpus</option>
-            <option value="major">Major scale</option>
-            <option value="pentatonic">Pentatonic: no clashing notes</option>
+            <option value="any">{{ t('setup.scaleAny') }}</option>
+            <option value="major">{{ t('setup.scaleMajor') }}</option>
+            <option value="pentatonic">{{ t('setup.scalePentatonic') }}</option>
           </select>
         </label>
         <p id="scale-help" class="help">
-          Applies to both conditions, so they always use the same notes.
+          {{ t('setup.scaleHelp') }}
         </p>
         <label>
-          Phrase length (bars)
+          {{ t('setup.phraseLength') }}
           <select v-model.number="settings.phraseLength" aria-describedby="phrase-help">
             <option :value="4">4</option>
             <option :value="8">8</option>
           </select>
         </label>
         <p id="phrase-help" class="help">
-          Generated options close the phrase on its last bar. You can keep going after it.
+          {{ t('setup.phraseHelp') }}
         </p>
         <label class="checkbox">
           <input v-model="settings.accompaniment" type="checkbox">
-          Play chords under the melody
+          {{ t('setup.accompaniment') }}
         </label>
         <label>
-          Tempo (beats per minute)
+          {{ t('setup.tempo') }}
           <input v-model.number="settings.bpm" type="number" min="40" max="200" required>
         </label>
       </fieldset>
 
       <div class="actions">
         <button type="submit" :disabled="!canStart">
-          Start session
+          {{ t('setup.start') }}
         </button>
         <button type="button" class="secondary" @click="resetDefaults">
-          Reset settings
+          {{ t('setup.reset') }}
         </button>
       </div>
     </form>
@@ -246,6 +260,10 @@ select {
   margin: -0.75rem 0 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+.language {
+  max-width: 16rem;
+  margin-bottom: 1.5rem;
 }
 .calibration {
   display: grid;

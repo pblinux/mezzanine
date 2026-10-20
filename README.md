@@ -117,7 +117,9 @@ Design constraints for the scanning interface:
 ## Technology
 
 - **Generator and session logging:** Python, served locally through a REST API (FastAPI).
-- **Scanning interface:** a web app built with Nuxt, running in the browser.
+- **Scanning interface:** a web app built with Nuxt, running in the browser, available in
+  Spanish and English (`@nuxtjs/i18n`). The language is chosen in the setup, sets the page
+  language for screen readers and the voice, and is logged with each session.
 - **Audio:** synthesized in the browser from the same General MIDI SoundFont, so sound stays
   in sync with the visual scanning feedback. FluidSynth (Python) is kept for experiments and
   the command-line prototype.

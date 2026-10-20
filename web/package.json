@@ -11,6 +11,7 @@
     "typecheck": "nuxi typecheck"
   },
   "dependencies": {
+    "@nuxtjs/i18n": "^10.6.0",
     "nuxt": "^4.5.2",
     "spessasynth_lib": "^4.3.14",
     "vue": "^3.5.43",

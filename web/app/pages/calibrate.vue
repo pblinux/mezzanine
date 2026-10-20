@@ -8,7 +8,9 @@ import {
   suggestScanMs,
 } from '~/utils/calibration'
 
-useHead({ title: 'Mezzanine · Calibrate' })
+const { t } = useI18n()
+const { seconds } = useMusicText()
+useHead({ title: () => t('calibrate.pageTitle') })
 
 const audio = useAudio()
 const { settings, save } = useSettings()
@@ -23,13 +25,12 @@ let timer: ReturnType<typeof setTimeout> | undefined
 const p90 = computed(() => (reactions.value.length ? percentile(reactions.value, 90) : 0))
 const median = computed(() => (reactions.value.length ? percentile(reactions.value, 50) : 0))
 const suggested = computed(() => suggestScanMs(reactions.value))
-const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
 
 function nextTrial() {
   clearTimeout(timer)
   if (reactions.value.length >= CALIBRATION_TRIALS) {
     phase.value = 'done'
-    message.value = 'Calibration finished.'
+    message.value = t('calibrate.msgFinished')
     return
   }
   phase.value = 'waiting'
@@ -41,31 +42,31 @@ function light() {
   phase.value = 'lit'
   litAt = performance.now()
   audio.cue('step')
-  message.value = 'Press now.'
+  message.value = t('calibrate.msgNow')
   timer = setTimeout(() => {
-    message.value = 'No press this time. Next one coming.'
+    message.value = t('calibrate.msgMissed')
     nextTrial()
   }, TRIAL_TIMEOUT_MS)
 }
 
 function press() {
   if (phase.value === 'intro') {
-    message.value = 'Wait for the box to light up.'
+    message.value = t('calibrate.msgWait')
     nextTrial()
   }
   else if (phase.value === 'waiting') {
-    message.value = 'Too early: wait for the light.'
+    message.value = t('calibrate.msgEarly')
     nextTrial() // restart this trial with a new wait
   }
   else if (phase.value === 'lit') {
     const reaction = performance.now() - litAt
     if (reaction < ANTICIPATION_MS) {
-      message.value = 'Too early: wait for the light.'
+      message.value = t('calibrate.msgEarly')
     }
     else {
       reactions.value.push(Math.round(reaction))
       audio.cue('select')
-      message.value = `${reactions.value.length} of ${CALIBRATION_TRIALS}.`
+      message.value = t('calibrate.msgCount', { done: reactions.value.length, total: CALIBRATION_TRIALS })
     }
     nextTrial()
   }
@@ -123,17 +124,16 @@ onBeforeUnmount(() => {
 <template>
   <main class="calibrate" @pointerdown="onPointer">
     <header class="top">
-      <span>Participant <strong>{{ settings.participant }}</strong> · Scan speed calibration</span>
-      <span class="hint">Esc goes back</span>
+      <span><strong>{{ t('session.participant', { id: settings.participant }) }}</strong> · {{ t('calibrate.header') }}</span>
+      <span class="hint">{{ t('calibrate.escBack') }}</span>
     </header>
 
     <template v-if="phase !== 'done'">
-      <h1>Press the switch when the box lights up</h1>
+      <h1>{{ t('calibrate.title') }}</h1>
       <p class="intro">
-        {{ CALIBRATION_TRIALS }} times. The box stays lit until you press, and a sound tells you
-        when it lights up.
+        {{ t('calibrate.intro', { n: CALIBRATION_TRIALS }) }}
         <template v-if="phase === 'intro'">
-          Press the switch to begin.
+          {{ t('calibrate.begin') }}
         </template>
       </p>
 
@@ -142,35 +142,35 @@ onBeforeUnmount(() => {
         :class="{ highlighted: phase === 'lit' }"
         aria-hidden="true"
       >
-        <span class="scan-marker">▶</span>{{ phase === 'lit' ? 'Now!' : 'Wait…' }}
+        <span class="scan-marker">▶</span>{{ phase === 'lit' ? t('calibrate.now') : t('calibrate.wait') }}
       </div>
 
       <p class="progress">
-        {{ reactions.length }} of {{ CALIBRATION_TRIALS }}
+        {{ t('calibrate.progress', { done: reactions.length, total: CALIBRATION_TRIALS }) }}
       </p>
     </template>
 
     <section v-else class="result" aria-labelledby="result-heading">
       <h1 id="result-heading">
-        Calibration finished
+        {{ t('calibrate.finished') }}
       </h1>
       <dl>
-        <dt>Typical reaction (median)</dt>
+        <dt>{{ t('calibrate.median') }}</dt>
         <dd>{{ seconds(median) }}</dd>
-        <dt>90% of reactions within</dt>
+        <dt>{{ t('calibrate.p90') }}</dt>
         <dd>{{ seconds(p90) }}</dd>
-        <dt>Suggested time per item</dt>
-        <dd>{{ seconds(suggested) }} <span class="muted">(current: {{ seconds(settings.scanMs) }})</span></dd>
+        <dt>{{ t('calibrate.suggested') }}</dt>
+        <dd>{{ seconds(suggested) }} <span class="muted">({{ t('calibrate.current', { value: seconds(settings.scanMs) }) }})</span></dd>
       </dl>
       <div class="actions">
         <button type="button" @click="finish(true)">
-          Use {{ seconds(suggested) }}
+          {{ t('calibrate.use', { value: seconds(suggested) }) }}
         </button>
         <button type="button" class="secondary" @click="finish(false)">
-          Keep {{ seconds(settings.scanMs) }}
+          {{ t('calibrate.keep', { value: seconds(settings.scanMs) }) }}
         </button>
         <button type="button" class="secondary" @click="repeat">
-          Repeat
+          {{ t('calibrate.repeat') }}
         </button>
       </div>
     </section>

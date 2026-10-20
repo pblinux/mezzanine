@@ -27,7 +27,7 @@ def perplexity(model: MarkovModel, melodies: Sequence[Melody]) -> float:
         step = 0
         for i, event in enumerate(melody.events):
             history = melody.events[max(0, i - model.order) : i]
-            position = (melody.bar_length, step % melody.bar_length)
+            position = (melody.bar_length, step)
             log_prob += math.log(model.probability(event, history, position))
             count += 1
             step += event.duration
@@ -37,26 +37,41 @@ def perplexity(model: MarkovModel, melodies: Sequence[Melody]) -> float:
 final = "--final" in sys.argv
 args = [a for a in sys.argv[1:] if a != "--final"]
 max_order = int(args[0]) if args else 4
-variants = [(order, metric) for order in range(max_order + 1) for metric in (False, True)]
+
+# (label, model settings); the reference is the model the app currently uses
+REFERENCE = "1 metric"
+variants = [(f"{order} {'metric' if metric else 'plain'}", dict(order=order, metric=metric))
+            for order in range(max_order + 1) for metric in (False, True)]
+variants += [(f"{order} metric, phrase {length}", dict(order=order, metric=True, phrase_length=length))
+             for order in (1, 2) for length in (4, 8) if order <= max_order]
 
 if final:
     fit, evaluate = experiment_splits(final=True)
     print(f"Fit on development: {len(fit)} melodies | Evaluate once on test: {len(evaluate)} melodies")
-    print(f"{'order':>5}  {'metric':>6}  {'test ppl':>8}")
-    for order, metric in variants:
-        model = MarkovModel(order, metric).fit(fit)
-        print(f"{order:>5}  {'yes' if metric else 'no':>6}  {perplexity(model, evaluate):>8.2f}")
+    print(f"{'variant':>20}  {'test ppl':>8}")
+    for label, settings in variants:
+        model = MarkovModel(**settings).fit(fit)
+        print(f"{label:>20}  {perplexity(model, evaluate):>8.2f}")
 else:
     folds = cross_validation_folds()
     print(f"5-fold cross-validation over {sum(len(e) for _, e in folds)} development melodies")
-    print(f"{'order':>5}  {'metric':>6}  {'fit ppl':>8}  {'eval ppl (mean ± sd)':>20}")
-    for order, metric in variants:
-        fit_ppl, eval_ppl = [], []
-        for fit, evaluate in folds:
-            model = MarkovModel(order, metric).fit(fit)
-            fit_ppl.append(perplexity(model, fit))
-            eval_ppl.append(perplexity(model, evaluate))
+    print(f"Δ: paired difference with '{REFERENCE}' (negative is better), and folds where the variant wins")
+    results = {}
+    for label, settings in variants:
+        results[label] = [
+            (perplexity(model, fit), perplexity(model, evaluate))
+            for fit, evaluate in folds
+            for model in [MarkovModel(**settings).fit(fit)]
+        ]
+    print(f"{'variant':>20}  {'fit ppl':>8}  {'eval ppl (mean ± sd)':>20}  {'Δ vs reference':>16}")
+    reference = [e for _, e in results.get(REFERENCE, [])]
+    for label, scores in results.items():
+        fit_ppl, eval_ppl = zip(*scores)
+        delta = ""
+        if reference and label != REFERENCE:
+            diffs = [e - r for e, r in zip(eval_ppl, reference)]
+            delta = f"{statistics.mean(diffs):+.2f} ({sum(d < 0 for d in diffs)}/5)"
         print(
-            f"{order:>5}  {'yes' if metric else 'no':>6}  {statistics.mean(fit_ppl):>8.2f}"
-            f"  {statistics.mean(eval_ppl):>12.2f} ± {statistics.stdev(eval_ppl):.2f}"
+            f"{label:>20}  {statistics.mean(fit_ppl):>8.2f}"
+            f"  {statistics.mean(eval_ppl):>12.2f} ± {statistics.stdev(eval_ppl):.2f}  {delta:>16}"
         )

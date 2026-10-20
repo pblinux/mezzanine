@@ -16,7 +16,8 @@ MELODIES = [Melody("scale", SCALE * 4, 0, BAR_LENGTH, (4, 4)), Melody("held", [E
 def client(tmp_path):
     soundfont = tmp_path / "test.sf2"
     soundfont.write_bytes(b"RIFF fake soundfont")
-    app = create_app(MarkovModel(2, metric=True).fit(MELODIES), sessions_dir=tmp_path, soundfont=soundfont)
+    model = MarkovModel(1, metric=True, phrase_length=8).fit(MELODIES)
+    app = create_app(model, sessions_dir=tmp_path, soundfont=soundfont)
     with TestClient(app) as client:
         yield client
 
@@ -34,6 +35,7 @@ def test_config_lists_direct_options_per_scale(client):
     config = client.get("/config").json()
     assert config["bar_length"] == BAR_LENGTH
     assert config["scales"] == ["any", "major", "pentatonic"]
+    assert config["phrase_lengths"] == [4, 8]
     assert len(config["direct_options"]["any"]) == 9
     assert config["direct_options"]["any"][-1]["pitch"] is None
     # C D E G A C, plus the rest
@@ -70,6 +72,7 @@ def test_candidates_are_reproducible_with_a_seed(client):
         {"history": events((128, 16))},
         {"history": events((60, 0))},
         {"history": [], "scale": "lydian"},
+        {"history": [], "phrase_length": 3},
     ],
 )
 def test_candidates_reject_invalid_requests(client, body):

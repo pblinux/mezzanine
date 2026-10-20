@@ -25,6 +25,10 @@ from mezzanine.session.log import SESSIONS_DIR, SessionLogger
 
 BAR_LENGTH = 4 * STEPS_PER_BEAT  # the interface works in 4/4
 MODEL_ORDER = 1  # best cross-validated perplexity (with the metric position), see experiments/markov_order.py
+# Phrase roles are learned from 8-bar phrases, the corpus' usual length, and give generated phrases
+# cadences (experiments/phrase_cadence.py); requests choose the length of the phrase being built.
+TRAINING_PHRASE_LENGTH = 8
+PHRASE_LENGTHS = (4, 8)
 MIN_CANDIDATES, MAX_CANDIDATES = 2, 4
 
 # Direct mapping condition (no AI): one note of the C major scale, or a rest, per selection
@@ -53,6 +57,7 @@ class ConfigResponse(BaseModel):
     min_candidates: int
     max_candidates: int
     scales: list[str]
+    phrase_lengths: list[int]
     direct_options: dict[str, list[EventModel]] = Field(description="Direct-condition options for each scale")
 
 
@@ -63,6 +68,7 @@ class CandidatesRequest(BaseModel):
     history: list[EventModel] = Field(default_factory=list, description="Phrase so far; must end on a bar line")
     count: Annotated[int, Field(ge=MIN_CANDIDATES, le=MAX_CANDIDATES)] = 3
     scale: Scale = "any"
+    phrase_length: Literal[PHRASE_LENGTHS] = 4  # type: ignore[valid-type]
     seed: int | None = None
 
 
@@ -101,7 +107,7 @@ class EndRequest(BaseModel):
 def train_model() -> MarkovModel:
     # The final model learns from all non-test melodies
     melodies = [m for m in load_corpus("development") if m.time_signature == (4, 4)]
-    return MarkovModel(MODEL_ORDER, metric=True).fit(melodies)
+    return MarkovModel(MODEL_ORDER, metric=True, phrase_length=TRAINING_PHRASE_LENGTH).fit(melodies)
 
 
 def create_app(
@@ -132,6 +138,7 @@ def create_app(
             min_candidates=MIN_CANDIDATES,
             max_candidates=MAX_CANDIDATES,
             scales=list(SCALES),
+            phrase_lengths=list(PHRASE_LENGTHS),
             # Both conditions use the same notes, so the comparison stays fair under any scale
             direct_options={
                 name: [EventModel.of(e) for e in DIRECT_OPTIONS if in_scale(e, scale)] for name, scale in SCALES.items()
@@ -151,13 +158,20 @@ def create_app(
             raise HTTPException(422, "The history must end on a bar line")
         history = [e.to_event() for e in request.history]
         rng = random.Random(request.seed)
-        bars = app.state.model.candidates(history, BAR_LENGTH, request.count, rng, SCALES[request.scale])
+        bars = app.state.model.candidates(
+            history, BAR_LENGTH, request.count, rng, SCALES[request.scale], request.phrase_length
+        )
         return CandidatesResponse(candidates=[[EventModel.of(e) for e in bar] for bar in bars])
 
     @app.post("/sessions", status_code=201)
     def start_session(request: SessionRequest) -> SessionResponse:
         session_id = uuid4().hex
-        config = {**request.config, "model_order": MODEL_ORDER, "metric": True}
+        config = {
+            **request.config,
+            "model_order": MODEL_ORDER,
+            "metric": True,
+            "training_phrase_length": TRAINING_PHRASE_LENGTH,
+        }
         sessions[session_id] = SessionLogger(
             request.participant, request.condition, config, sessions_dir, session_id
         )

@@ -166,6 +166,10 @@ function resetDefaults() {
         <p id="phrase-help" class="help">
           Generated options close the phrase on its last bar. You can keep going after it.
         </p>
+        <label class="checkbox">
+          <input v-model="settings.accompaniment" type="checkbox">
+          Play chords under the melody
+        </label>
         <label>
           Tempo (beats per minute)
           <input v-model.number="settings.bpm" type="number" min="40" max="200" required>

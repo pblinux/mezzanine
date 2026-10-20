@@ -1,16 +1,55 @@
 import { WorkletSynthesizer } from 'spessasynth_lib'
 import processorUrl from 'spessasynth_lib/dist/spessasynth_processor.min.js?url'
-import type { NoteEvent } from '~/utils/music'
+import type { Chord, NoteEvent } from '~/utils/music'
 
 const CHANNEL = 0
 const VELOCITY = 100
 const PIANO = 0 // General MIDI program
+// Accompaniment on its own channel, soft and sustained so the melody stays in front
+const CHORD_CHANNEL = 1
+const CHORD_VELOCITY = 45
+const STRINGS = 48 // General MIDI String Ensemble 1
+
+// The synth can't cancel notes scheduled ahead, so notes are handed to it only shortly before
+// they sound; stopping drops the rest
+const LOOKAHEAD_SECONDS = 0.06
+const PUMP_MS = 20
+
+interface NoteMessage {
+  time: number
+  on: boolean
+  channel: number
+  pitch: number
+  velocity: number
+}
 
 // One audio engine for the whole app
 let context: AudioContext | null = null
 let synth: WorkletSynthesizer | null = null
 let loading: Promise<void> | null = null
 let pending: { timer: ReturnType<typeof setTimeout>, resolve: () => void } | null = null
+let queue: NoteMessage[] = []
+let sentAhead: NoteMessage[] = [] // note-ons handed to the synth that haven't started yet
+let pump: ReturnType<typeof setInterval> | undefined
+
+function send(message: NoteMessage) {
+  if (message.on) synth!.noteOn(message.channel, message.pitch, message.velocity, { time: message.time })
+  else synth!.noteOff(message.channel, message.pitch, { time: message.time })
+}
+
+function pumpQueue() {
+  const now = context!.currentTime
+  while (queue.length && queue[0]!.time < now + LOOKAHEAD_SECONDS) {
+    const message = queue.shift()!
+    send(message)
+    if (message.on) sentAhead.push(message)
+  }
+  sentAhead = sentAhead.filter(m => m.time > now)
+  if (!queue.length) {
+    clearInterval(pump)
+    pump = undefined
+  }
+}
 
 /**
  * Browser audio: the same General MIDI SoundFont as the Python synth, plus short
@@ -30,6 +69,7 @@ export function useAudio() {
       await synth.soundBankManager.addSoundBank(soundfont, 'main')
       await synth.isReady
       synth.programChange(CHANNEL, PIANO)
+      synth.programChange(CHORD_CHANNEL, STRINGS)
       ready.value = true
     })().catch((error) => {
       loading = null
@@ -45,6 +85,12 @@ export function useAudio() {
 
   /** Stop any music still sounding or scheduled. */
   function stop() {
+    clearInterval(pump)
+    pump = undefined
+    queue = []
+    // Notes already handed over but not started: release them at the instant they would start
+    for (const m of sentAhead) synth?.noteOff(m.channel, m.pitch, { time: m.time })
+    sentAhead = []
     synth?.stopAll(true)
     if (pending) {
       clearTimeout(pending.timer)
@@ -53,20 +99,36 @@ export function useAudio() {
     }
   }
 
-  /** Play events back to back; resolves when the last one ends (or when stopped). */
-  function play(events: NoteEvent[], secondsPerStep: number): Promise<void> {
+  /**
+   * Play events back to back, optionally over chords (one every stepsPerChord grid steps);
+   * resolves when the last event ends (or when stopped).
+   */
+  function play(events: NoteEvent[], secondsPerStep: number, chords: Chord[] = [], stepsPerChord = 8): Promise<void> {
     stop()
     if (!context || !synth) return Promise.resolve()
-    let time = context.currentTime + 0.05
+    const start = context.currentTime + 0.05
+    const messages: NoteMessage[] = []
+    chords.forEach((chord, i) => {
+      const on = start + i * stepsPerChord * secondsPerStep
+      const off = on + stepsPerChord * secondsPerStep - 0.03
+      for (const pitch of chord.pitches) {
+        messages.push({ time: on, on: true, channel: CHORD_CHANNEL, pitch, velocity: CHORD_VELOCITY })
+        messages.push({ time: off, on: false, channel: CHORD_CHANNEL, pitch, velocity: 0 })
+      }
+    })
+    let time = start
     for (const event of events) {
       const end = time + event.duration * secondsPerStep
       if (event.pitch !== null) {
-        synth.noteOn(CHANNEL, event.pitch, VELOCITY, { time })
+        messages.push({ time, on: true, channel: CHANNEL, pitch: event.pitch, velocity: VELOCITY })
         // Release slightly early so repeated notes are heard as separate attacks
-        synth.noteOff(CHANNEL, event.pitch, { time: end - 0.02 })
+        messages.push({ time: end - 0.02, on: false, channel: CHANNEL, pitch: event.pitch, velocity: 0 })
       }
       time = end
     }
+    queue = messages.sort((a, b) => a.time - b.time)
+    pumpQueue()
+    if (queue.length) pump = setInterval(pumpQueue, PUMP_MS)
     const durationMs = (time - context.currentTime) * 1000
     return new Promise((resolve) => {
       pending = { timer: setTimeout(() => { pending = null; resolve() }, durationMs), resolve }

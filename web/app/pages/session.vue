@@ -2,7 +2,7 @@
 // The core loop: scan the options and controls with one switch, build the phrase, log every action
 import type { RoundAction } from '~/composables/useApi'
 import type { ScanGroup, ScanItem } from '~/composables/useScanner'
-import { describeEvents, noteName, stepSeconds, totalSteps, type NoteEvent } from '~/utils/music'
+import { describeEvents, noteName, stepSeconds, totalSteps, type Chord, type NoteEvent } from '~/utils/music'
 import { Stopwatch } from '~/utils/stopwatch'
 
 useHead({ title: 'Mezzanine · Session' })
@@ -20,6 +20,9 @@ const sessionId = ref('')
 /** Every choice made: a bar in the AI condition, a single note in the direct one. */
 const choices = ref<NoteEvent[][]>([])
 const options = ref<NoteEvent[][]>([])
+/** Accompaniment of each AI option, one chord per half-bar. */
+const optionChords = ref<Chord[][]>([])
+const halfBar = config ? config.bar_length / 2 : 8
 const finished = ref(false)
 const logErrors = ref(0)
 const startError = ref('')
@@ -48,7 +51,9 @@ const groups = computed<ScanGroup[]>(() => [
     items: options.value.map((option, i): ScanItem => ({
       id: `option-${i}`,
       label: optionLabel(option, i),
-      onHighlight: () => { audio.play(option, secondsPerStep) },
+      onHighlight: () => {
+        audio.play(option, secondsPerStep, settings.value.accompaniment ? optionChords.value[i] : [], halfBar)
+      },
       // Keep an AI option highlighted until its whole bar has sounded
       minMs: isAi ? totalSteps(option) * secondsPerStep * 1000 + 400 : 0,
     })),
@@ -73,9 +78,33 @@ function log(action: RoundAction, selected: number | null = null, pressLatency: 
 }
 
 async function loadOptions() {
-  options.value = isAi
-    ? await api.candidates(phrase.value, settings.value.candidates, settings.value.scale, settings.value.phraseLength)
-    : config!.direct_options[settings.value.scale].map(note => [note])
+  if (isAi) {
+    const response = await api.candidates(
+      phrase.value,
+      settings.value.candidates,
+      settings.value.scale,
+      settings.value.phraseLength,
+    )
+    options.value = response.candidates
+    optionChords.value = response.chords
+  }
+  else {
+    options.value = config!.direct_options[settings.value.scale].map(note => [note])
+  }
+}
+
+/** Play the whole phrase, over its chords when accompaniment is on. */
+async function playPhrase() {
+  let chords: Chord[] = []
+  if (settings.value.accompaniment) {
+    try {
+      chords = await api.harmonize(phrase.value)
+    }
+    catch {
+      // Without the API the phrase still plays, just without chords
+    }
+  }
+  await audio.play(phrase.value, secondsPerStep, chords, halfBar)
 }
 
 async function onSelect(group: ScanGroup, item: ScanItem, pressLatency: number) {
@@ -89,7 +118,7 @@ async function onSelect(group: ScanGroup, item: ScanItem, pressLatency: number) 
   switch (item.id) {
     case 'listen':
       log('replay', null, pressLatency)
-      await audio.play(phrase.value, secondsPerStep)
+      await playPhrase()
       break
     case 'regenerate':
       log('regenerate', null, pressLatency)
@@ -260,7 +289,7 @@ function isHighlighted(id: string) {
       </h2>
       <p>The phrase has {{ choices.length }} {{ isAi ? 'bar(s)' : 'note(s)' }}.</p>
       <div class="done-actions">
-        <button type="button" @click="audio.play(phrase, secondsPerStep)">
+        <button type="button" @click="playPhrase">
           Play the phrase
         </button>
         <NuxtLink to="/" class="button secondary">

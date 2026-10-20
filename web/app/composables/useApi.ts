@@ -1,4 +1,4 @@
-import type { NoteEvent } from '~/utils/music'
+import type { Chord, NoteEvent } from '~/utils/music'
 
 export interface ApiConfig {
   steps_per_beat: number
@@ -36,11 +36,13 @@ export function useApi() {
     soundfontUrl: `${base}/soundfont`,
     config: () => api<ApiConfig>('/config'),
     candidates: (history: NoteEvent[], count: number, scale: Scale, phraseLength: number) =>
-      api<{ candidates: NoteEvent[][] }>('/candidates', {
+      api<{ candidates: NoteEvent[][], chords: Chord[][] }>('/candidates', {
         method: 'POST',
         body: { history, count, scale, phrase_length: phraseLength },
-      })
-        .then(r => r.candidates),
+      }),
+    /** Chords for a whole phrase, one per complete half-bar. */
+    harmonize: (events: NoteEvent[]) =>
+      api<{ chords: Chord[] }>('/harmonize', { method: 'POST', body: { events } }).then(r => r.chords),
     startSession: (participant: string, condition: Condition, config: Record<string, unknown>) =>
       api<{ session_id: string }>('/sessions', { method: 'POST', body: { participant, condition, config } })
         .then(r => r.session_id),

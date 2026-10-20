@@ -4,6 +4,13 @@ export interface NoteEvent {
   duration: number
 }
 
+/** An accompaniment chord: one per half-bar. */
+export interface Chord {
+  name: string
+  /** MIDI pitches, bass first. */
+  pitches: number[]
+}
+
 const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
 
 export function noteName(pitch: number | null): string {

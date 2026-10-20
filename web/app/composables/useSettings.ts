@@ -16,6 +16,8 @@ export interface Settings {
   /** Bars per phrase: the generator aims its cadence at the last one. */
   phraseLength: number
   bpm: number
+  /** Play chords under the melody. */
+  accompaniment: boolean
   voice: boolean
   /** Latest reaction-time calibration; only valid for the participant it was measured with. */
   calibration: Calibration | null
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   scale: 'any',
   phraseLength: 4,
   bpm: 100,
+  accompaniment: true,
   voice: true,
   calibration: null,
 }

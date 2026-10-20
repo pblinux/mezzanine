@@ -56,6 +56,9 @@ Minimal input   →  Timed        →  Generative model     →  User        →
   with a cadence on the length chosen in the setup (4 or 8 bars).
 - Diverse options: the generator samples twice as many bars as it offers and keeps the most
   different ones, so a round never wastes the person's time on near-identical options.
+- Harmonic accompaniment (optional): chords under the melody, one per half-bar, from a hidden
+  Markov model learned from the Nottingham chord annotations. Chords are chosen left to right, so
+  bars already chosen keep the chords they were heard with.
 - Accessible design principles applied to the scanning interface.
 
 **Future work:**
@@ -107,6 +110,9 @@ Design constraints for the scanning interface:
   (`experiments/markov_order.py`, `bar_rhythm.py`, `harmonic_coherence.py`), cadences at
   phrase ends (`phrase_cadence.py`), and how different the options in a round are
   (`candidate_diversity.py`).
+- **Harmonization** against the chords annotated in the corpus: accuracy, consonance of
+  on-beat melody notes and rate of chord changes, compared with simple rules
+  (`experiments/harmonization.py`).
 
 ## Technology
 

@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from mezzanine.audio.synth import DEFAULT_SOUNDFONT
 from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, load_corpus
+from mezzanine.generator.harmony import Harmonizer, voicing
 from mezzanine.generator.markov import MarkovModel
 from mezzanine.generator.scales import SCALES, in_scale
 from mezzanine.session.log import SESSIONS_DIR, SessionLogger
@@ -32,6 +33,10 @@ PHRASE_LENGTHS = (4, 8)
 # Sample twice as many bars as needed and offer the most different ones: removes near-duplicate
 # options without changing the music's style (experiments/candidate_diversity.py)
 POOL_FACTOR = 2
+# Accompaniment: HMM harmonizer chosen with cross-validation (experiments/harmonization.py); chords
+# are picked left to right, so the chords of bars already chosen never change.
+HARMONY_NOTE_WEIGHT = 4
+HARMONY_BEAT_WEIGHT = 2
 MIN_CANDIDATES, MAX_CANDIDATES = 2, 4
 
 # Direct mapping condition (no AI): one note of the C major scale, or a rest, per selection
@@ -75,8 +80,26 @@ class CandidatesRequest(BaseModel):
     seed: int | None = None
 
 
+class ChordModel(BaseModel):
+    name: str
+    pitches: list[int] = Field(description="MIDI pitches to play under the melody, bass first")
+
+    @classmethod
+    def of(cls, name: str) -> "ChordModel":
+        return cls(name=name, pitches=voicing(name))
+
+
 class CandidatesResponse(BaseModel):
     candidates: list[list[EventModel]]
+    chords: list[list[ChordModel]] = Field(description="Accompaniment of each candidate, one chord per half-bar")
+
+
+class HarmonizeRequest(BaseModel):
+    events: list[EventModel]
+
+
+class HarmonizeResponse(BaseModel):
+    chords: list[ChordModel] = Field(description="One chord per complete half-bar of the events")
 
 
 class SessionRequest(BaseModel):
@@ -113,14 +136,23 @@ def train_model() -> MarkovModel:
     return MarkovModel(MODEL_ORDER, metric=True, phrase_length=TRAINING_PHRASE_LENGTH).fit(melodies)
 
 
+def train_harmonizer() -> Harmonizer:
+    melodies = [m for m in load_corpus("development") if m.time_signature == (4, 4)]
+    return Harmonizer(note_weight=HARMONY_NOTE_WEIGHT, beat_weight=HARMONY_BEAT_WEIGHT).fit(melodies)
+
+
 def create_app(
-    model: MarkovModel | None = None, sessions_dir: Path = SESSIONS_DIR, soundfont: Path = DEFAULT_SOUNDFONT
+    model: MarkovModel | None = None,
+    sessions_dir: Path = SESSIONS_DIR,
+    soundfont: Path = DEFAULT_SOUNDFONT,
+    harmonizer: Harmonizer | None = None,
 ) -> FastAPI:
     sessions: dict[str, SessionLogger] = {}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.model = model or train_model()
+        app.state.harmonizer = harmonizer or train_harmonizer()
         yield
         for log in sessions.values():
             log.end([])  # close files left open by clients that never ended their session
@@ -170,7 +202,22 @@ def create_app(
             request.phrase_length,
             pool=POOL_FACTOR * request.count,
         )
-        return CandidatesResponse(candidates=[[EventModel.of(e) for e in bar] for bar in bars])
+        previous = app.state.harmonizer.continue_chords([], history, BAR_LENGTH)
+        return CandidatesResponse(
+            candidates=[[EventModel.of(e) for e in bar] for bar in bars],
+            chords=[
+                [ChordModel.of(c) for c in app.state.harmonizer.continue_chords(previous, bar, BAR_LENGTH)]
+                for bar in bars
+            ],
+        )
+
+    @app.post("/harmonize")
+    def harmonize(request: HarmonizeRequest) -> HarmonizeResponse:
+        """Chords for a whole phrase, the same ones its bars got when they were offered."""
+        events = [e.to_event() for e in request.events]
+        return HarmonizeResponse(
+            chords=[ChordModel.of(c) for c in app.state.harmonizer.continue_chords([], events, BAR_LENGTH)]
+        )
 
     @app.post("/sessions", status_code=201)
     def start_session(request: SessionRequest) -> SessionResponse:
@@ -181,6 +228,7 @@ def create_app(
             "metric": True,
             "training_phrase_length": TRAINING_PHRASE_LENGTH,
             "candidate_pool_factor": POOL_FACTOR,
+            "harmony": {"note_weight": HARMONY_NOTE_WEIGHT, "beat_weight": HARMONY_BEAT_WEIGHT},
         }
         sessions[session_id] = SessionLogger(
             request.participant, request.condition, config, sessions_dir, session_id

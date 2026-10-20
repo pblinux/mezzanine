@@ -5,6 +5,9 @@ from fastapi.testclient import TestClient
 
 from mezzanine.api.app import BAR_LENGTH, create_app
 from mezzanine.generator.corpus import Event, Melody
+from collections import Counter
+
+from mezzanine.generator.harmony import Harmonizer
 from mezzanine.generator.markov import MarkovModel
 
 # A tiny training set, so the tests don't need the downloaded corpus
@@ -17,7 +20,10 @@ def client(tmp_path):
     soundfont = tmp_path / "test.sf2"
     soundfont.write_bytes(b"RIFF fake soundfont")
     model = MarkovModel(1, metric=True, phrase_length=8).fit(MELODIES)
-    app = create_app(model, sessions_dir=tmp_path, soundfont=soundfont)
+    # Tonic and dominant half-bars, alternating, so the tests don't need the chord annotations
+    tonic, dominant = Counter({0: 4, 4: 2, 7: 2}), Counter({7: 4, 11: 2, 2: 2})
+    harmonizer = Harmonizer(note_weight=4, beat_weight=2).fit_labeled([[("C", tonic), ("G", dominant)] * 8])
+    app = create_app(model, sessions_dir=tmp_path, soundfont=soundfont, harmonizer=harmonizer)
     with TestClient(app) as client:
         yield client
 
@@ -128,3 +134,23 @@ def test_soundfont_is_served(client):
     response = client.get("/soundfont")
     assert response.status_code == 200
     assert response.content == b"RIFF fake soundfont"
+
+
+def test_candidates_come_with_their_chords(client):
+    body = {"history": events((60, 16)), "count": 3, "seed": 2}
+    response = client.post("/candidates", json=body).json()
+    assert len(response["chords"]) == len(response["candidates"])
+    for chords in response["chords"]:
+        assert len(chords) == 2  # one per half-bar
+        assert all(c["name"] in ("C", "G") and len(c["pitches"]) == 4 for c in chords)
+
+
+def test_harmonize_matches_the_chords_offered_with_the_bar(client):
+    bar = events((67, 8), (71, 4), (62, 4))
+    offered = client.post("/candidates", json={"history": events((60, 16)), "count": 2, "seed": 2}).json()
+    phrase = events((60, 16)) + offered["candidates"][0]
+    chords = client.post("/harmonize", json={"events": phrase}).json()["chords"]
+    assert chords[2:] == offered["chords"][0]
+    assert [c["name"] for c in client.post("/harmonize", json={"events": bar}).json()["chords"]] == ["G", "G"]
+    # An incomplete half-bar at the end gets no chord yet
+    assert len(client.post("/harmonize", json={"events": events((60, 12))}).json()["chords"]) == 1

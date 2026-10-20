@@ -60,3 +60,13 @@ def test_pool_keeps_the_most_different_candidates():
     assert bar_distance(a, a) == 0
     assert bar_distance(a, near_a) < bar_distance(a, far)
     assert select_diverse([a, near_a, far], 2) == [a, far]
+
+
+def test_harmony_voicing_puts_the_root_in_the_bass():
+    from mezzanine.generator.harmony import chord_name, voicing
+
+    assert chord_name(frozenset({7, 11, 2, 5})) == "G"  # G7 folds into G
+    assert chord_name(frozenset({2, 5, 9})) == "Dm"
+    pitches = voicing("G")
+    assert pitches[0] % 12 == 7 and pitches[0] < min(pitches[1:])
+    assert sorted(p % 12 for p in pitches[1:]) == [2, 7, 11]

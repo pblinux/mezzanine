@@ -1,19 +1,10 @@
 """Audio output through a software synthesizer (FluidSynth)."""
 
-import os
 import sys
 import time
 from pathlib import Path
 
-# On macOS, a non-Homebrew Python can't find libfluidsynth on its own;
-# pyfluidsynth falls back to HOMEBREW_PREFIX, which isn't always set.
-if sys.platform == "darwin" and "HOMEBREW_PREFIX" not in os.environ:
-    for prefix in ("/opt/homebrew", "/usr/local"):
-        if Path(prefix, "lib", "libfluidsynth.dylib").exists():
-            os.environ["HOMEBREW_PREFIX"] = prefix
-            break
-
-import fluidsynth  # noqa: E402
+import fluidsynth  # found on macOS thanks to the package's __init__
 
 DEFAULT_SOUNDFONT = Path(__file__).resolve().parents[2] / "data" / "soundfonts" / "GeneralUser-GS.sf2"
 

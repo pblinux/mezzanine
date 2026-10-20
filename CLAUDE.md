@@ -59,5 +59,5 @@ cd web && pnpm typecheck
 
 `web/` pins TypeScript 6: `vue-tsc` doesn't support TypeScript 7 yet.
 
-FluidSynth comes from Homebrew (`brew install fluid-synth`); `src/audio/synth.py` sets
-`HOMEBREW_PREFIX` so `pyfluidsynth` can find the library.
+FluidSynth comes from Homebrew (`brew install fluid-synth`); `src/__init__.py` sets
+`HOMEBREW_PREFIX` so `pyfluidsynth` (and `pretty_midi`'s rendering) can find the library.

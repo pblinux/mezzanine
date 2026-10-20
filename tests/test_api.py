@@ -1,12 +1,15 @@
+import io
 import json
+import wave
+from collections import Counter
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 from mezzanine.api.app import BAR_LENGTH, create_app
+from mezzanine.audio.synth import DEFAULT_SOUNDFONT
 from mezzanine.generator.corpus import Event, Melody
-from collections import Counter
-
 from mezzanine.generator.harmony import Harmonizer
 from mezzanine.generator.markov import MarkovModel
 
@@ -154,3 +157,44 @@ def test_harmonize_matches_the_chords_offered_with_the_bar(client):
     assert [c["name"] for c in client.post("/harmonize", json={"events": bar}).json()["chords"]] == ["G", "G"]
     # An incomplete half-bar at the end gets no chord yet
     assert len(client.post("/harmonize", json={"events": events((60, 12))}).json()["chords"]) == 1
+
+
+def test_export_midi_has_melody_and_chords(client):
+    import pretty_midi
+
+    phrase = events((60, 8), (64, 8), (67, 8), (72, 8))
+    response = client.post("/export", json={"events": phrase, "bpm": 120})
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/midi"
+    assert "mezzanine-phrase.mid" in response.headers["content-disposition"]
+    midi = pretty_midi.PrettyMIDI(io.BytesIO(response.content))
+    melody, chords = midi.instruments
+    assert [n.pitch for n in melody.notes] == [60, 64, 67, 72]
+    assert melody.notes[-1].end == pytest.approx(4.0)  # 32 sixteenth steps at 120 bpm
+    assert len(chords.notes) == 4 * 4  # 4 half-bars, 4 pitches each
+
+
+def test_export_without_accompaniment_has_only_the_melody(client):
+    import pretty_midi
+
+    response = client.post("/export", json={"events": events((60, 16)), "accompaniment": False})
+    assert len(pretty_midi.PrettyMIDI(io.BytesIO(response.content)).instruments) == 1
+
+
+def test_export_rejects_an_empty_phrase(client):
+    assert client.post("/export", json={"events": []}).status_code == 422
+
+
+@pytest.mark.skipif(not DEFAULT_SOUNDFONT.exists(), reason="needs the downloaded SoundFont")
+def test_export_wav_renders_audio(tmp_path):
+    model = MarkovModel(1, metric=True, phrase_length=8).fit(MELODIES)
+    harmonizer = Harmonizer().fit_labeled([[("C", Counter({0: 8})), ("G", Counter({7: 8}))]])
+    app = create_app(model, sessions_dir=tmp_path, harmonizer=harmonizer)  # the real SoundFont
+    with TestClient(app) as client:
+        response = client.post("/export", json={"events": events((60, 16), (67, 16)), "format": "wav", "bpm": 120})
+    assert response.status_code == 200 and response.headers["content-type"] == "audio/wav"
+    with wave.open(io.BytesIO(response.content)) as file:
+        seconds = file.getnframes() / file.getframerate()
+        samples = np.frombuffer(file.readframes(file.getnframes()), dtype="<i2")
+    assert seconds >= 4.0  # two bars at 120 bpm, plus the release tail
+    assert np.abs(samples).max() > 1000  # not silent

@@ -14,9 +14,10 @@ from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
+from mezzanine.audio.export import midi_bytes, phrase_to_midi, wav_bytes
 from mezzanine.audio.synth import DEFAULT_SOUNDFONT
 from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, load_corpus
 from mezzanine.generator.harmony import Harmonizer, voicing
@@ -96,6 +97,13 @@ class CandidatesResponse(BaseModel):
 
 class HarmonizeRequest(BaseModel):
     events: list[EventModel]
+
+
+class ExportRequest(BaseModel):
+    events: list[EventModel] = Field(min_length=1, max_length=2000)
+    bpm: Annotated[float, Field(ge=40, le=200)] = 100
+    accompaniment: bool = True
+    format: Literal["midi", "wav"] = "midi"
 
 
 class HarmonizeResponse(BaseModel):
@@ -218,6 +226,25 @@ def create_app(
         return HarmonizeResponse(
             chords=[ChordModel.of(c) for c in app.state.harmonizer.continue_chords([], events, BAR_LENGTH)]
         )
+
+    @app.post("/export")
+    def export(request: ExportRequest) -> Response:
+        """The phrase as a MIDI file or rendered audio, with the chords it was heard with."""
+        events = [e.to_event() for e in request.events]
+        chords = (
+            [voicing(c) for c in app.state.harmonizer.continue_chords([], events, BAR_LENGTH)]
+            if request.accompaniment
+            else []
+        )
+        midi = phrase_to_midi(events, chords, request.bpm, STEPS_PER_BEAT, BAR_LENGTH // 2)
+        if request.format == "midi":
+            content, media_type, extension = midi_bytes(midi), "audio/midi", "mid"
+        else:
+            if not soundfont.exists():
+                raise HTTPException(404, "SoundFont not downloaded; run scripts/download_data.py")
+            content, media_type, extension = wav_bytes(midi, soundfont), "audio/wav", "wav"
+        headers = {"Content-Disposition": f'attachment; filename="mezzanine-phrase.{extension}"'}
+        return Response(content, media_type=media_type, headers=headers)
 
     @app.post("/sessions", status_code=201)
     def start_session(request: SessionRequest) -> SessionResponse:

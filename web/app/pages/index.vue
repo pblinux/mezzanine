@@ -223,6 +223,7 @@ watch(() => settings.value.locale, save)
           <select v-model="settings.style" aria-describedby="style-help">
             <option value="folk">{{ t('setup.styleFolk') }}</option>
             <option value="pop">{{ t('setup.stylePop') }}</option>
+            <option value="chorale">{{ t('setup.styleChorale') }}</option>
           </select>
         </label>
         <p id="style-help" class="help">

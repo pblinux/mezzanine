@@ -13,8 +13,8 @@ export interface ApiConfig {
 }
 
 export type Scale = 'any' | 'major' | 'pentatonic'
-/** The corpus the AI learned from: folk (Nottingham) or pop (POP909). */
-export type Style = 'folk' | 'pop'
+/** The corpus the AI learned from: folk (Nottingham), pop (POP909) or Bach chorales. */
+export type Style = 'folk' | 'pop' | 'chorale'
 
 export type Condition = 'ai' | 'direct'
 export type RoundAction = 'select' | 'regenerate' | 'replay' | 'undo' | 'pause' | 'quit'

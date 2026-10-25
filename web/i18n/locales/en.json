@@ -26,6 +26,7 @@
     "style": "Style",
     "styleFolk": "Folk (Nottingham)",
     "stylePop": "Pop (POP909)",
+    "styleChorale": "Classical (Bach chorales)",
     "styleHelp": "What the AI has learned from: it changes the options and the chords, not the notes available.",
     "notes": "Notes",
     "scaleAny": "Any: as learned from the corpus",

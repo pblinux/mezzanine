@@ -30,13 +30,35 @@ def phrase_role(bar: int, phrase_length: int) -> str:
     return "body"
 
 
+SMOOTHINGS = ("witten-bell", "kneser-ney")
+SAMPLINGS = ("backoff", "smoothed")
+
+
 class MarkovModel:
-    def __init__(self, order: int = 2, metric: bool = False, phrase_length: int | None = None):
+    def __init__(
+        self,
+        order: int = 2,
+        metric: bool = False,
+        phrase_length: int | None = None,
+        smoothing: str = "witten-bell",
+        sampling: str = "backoff",
+    ):
+        """smoothing sets the probabilities (see probability); sampling sets how bars are generated:
+        "backoff" draws from the counts of the longest context seen, "smoothed" from the smoothed
+        probabilities of every event, so it can also play events never seen in that context."""
         if phrase_length is not None and not metric:
             raise ValueError("A phrase-aware model must also be metric")
+        if smoothing not in SMOOTHINGS or sampling not in SAMPLINGS:
+            raise ValueError(f"smoothing must be one of {SMOOTHINGS} and sampling one of {SAMPLINGS}")
         self.order = order
         self.metric = metric
         self.phrase_length = phrase_length
+        self.smoothing = smoothing
+        self.sampling = sampling
+        # Kneser-Ney: lower levels count in how many distinct longer contexts an event follows
+        self._continuations: list[defaultdict[tuple, Counter[Event]]] = []
+        self._discounts: list[float] = []
+        self._smoothed_cache: dict[tuple, dict[Event, float]] = {}
         # counts[level][context] -> next-event counts, from the shortest context to the longest.
         # Plain model: the last 0..order events. Metric model: no context at all, then the
         # metric position (with the phrase role, if phrase-aware) plus the last 0..order events.
@@ -72,23 +94,83 @@ class MarkovModel:
                 for level, context in enumerate(self._contexts(melody.events[max(0, i - self.order) : i], position)):
                     self.counts[level][context][event] += 1
                 step += event.duration
+        self._smoothed_cache.clear()
+        if self.smoothing == "kneser-ney":
+            self._prepare_kneser_ney()
         return self
 
-    def probability(self, event: Event, history: Sequence[Event], position: MetricPosition | None = None) -> float:
-        """Witten-Bell smoothed probability of the event after the history.
+    def _parent(self, level: int, context: tuple) -> tuple:
+        """The context one level shorter: drops the oldest event (or the position, last)."""
+        if not self.metric:
+            return context[1:]
+        return () if level == 1 else (context[0], *context[2:])
 
-        Each level interpolates its counts with the next shorter one, giving more weight to
-        the shorter one when the context has been followed by many different events. Below
-        the shortest level sits a uniform distribution over the training vocabulary plus one
-        unseen event, so every event (including unseen ones) gets a non-zero probability.
+    def _prepare_kneser_ney(self) -> None:
+        top = len(self.counts) - 1
+        self._continuations = [defaultdict(Counter) for _ in self.counts]
+        for level in range(top, 0, -1):
+            for context, events in self.counts[level].items():
+                for event in events:
+                    self._continuations[level - 1][self._parent(level, context)][event] += 1
+        # One absolute discount per level, from how many pairs were seen once or twice (Ney et al.)
+        self._discounts = []
+        for level in range(top + 1):
+            table = self.counts[level] if level == top else self._continuations[level]
+            seen = Counter(n for events in table.values() for n in events.values())
+            once, twice = seen[1], seen[2]
+            self._discounts.append(min(0.95, max(0.05, once / (once + 2 * twice))) if once else 0.5)
+
+    def _table(self, level: int) -> dict[tuple, Counter[Event]]:
+        """Counts used at a level: Kneser-Ney uses continuation counts below the top."""
+        if self.smoothing == "kneser-ney" and level < len(self.counts) - 1:
+            return self._continuations[level]
+        return self.counts[level]
+
+    def _smoothed(self, contexts: tuple[tuple, ...]) -> dict[Event, float]:
+        """The smoothed distribution over every event of the vocabulary (plus none unseen)."""
+        cached = self._smoothed_cache.get(contexts)
+        if cached is not None:
+            return cached
+        vocabulary = self.counts[0][()]
+        p = dict.fromkeys(vocabulary, 1 / (len(vocabulary) + 1))
+        for level, context in enumerate(contexts):
+            options = self._table(level).get(context)
+            if not options:
+                break
+            total, types = sum(options.values()), len(options)
+            if self.smoothing == "kneser-ney":
+                discount = self._discounts[level]
+                keep = discount * types / total
+                p = {e: max(options.get(e, 0) - discount, 0) / total + keep * q for e, q in p.items()}
+            else:
+                p = {e: (options.get(e, 0) + types * q) / (total + types) for e, q in p.items()}
+        self._smoothed_cache[contexts] = p
+        return p
+
+    def probability(self, event: Event, history: Sequence[Event], position: MetricPosition | None = None) -> float:
+        """Smoothed probability of the event after the history.
+
+        Each level interpolates its counts with the next shorter one. Below the shortest level
+        sits a uniform distribution over the training vocabulary plus one unseen event, so every
+        event (including unseen ones) gets a non-zero probability.
+
+        - Witten-Bell gives the shorter level more weight when the context has been followed by
+          many different events.
+        - Interpolated Kneser-Ney subtracts a fixed discount from every count and hands that
+          mass to the shorter level, which counts how many distinct contexts an event follows
+          rather than how often it occurs.
         """
         p = 1 / (len(self.counts[0][()]) + 1)
         for level, context in enumerate(self._contexts(history, position)):
-            options = self.counts[level].get(context)
+            options = self._table(level).get(context)
             if not options:
                 break  # a longer context can't have been seen if this one wasn't
             total, types = sum(options.values()), len(options)
-            p = (options[event] + types * p) / (total + types)
+            if self.smoothing == "kneser-ney":
+                discount = self._discounts[level]
+                p = max(options[event] - discount, 0) / total + discount * types / total * p
+            else:
+                p = (options[event] + types * p) / (total + types)
         return p
 
     def distribution(
@@ -107,6 +189,15 @@ class MarkovModel:
         the most specific levels, to get more varied options than a rare context allows.
         """
         contexts = self._contexts(history, position, phrase_length)
+        if self.sampling == "smoothed":
+            weights = {
+                e: w
+                for e, w in self._smoothed(tuple(contexts)).items()
+                if (max_duration is None or e.duration <= max_duration) and in_scale(e, scale)
+            }
+            if weights:
+                return Counter(weights)
+            raise ValueError(f"No event in the scale fits in {max_duration} steps")
         for level in range(len(contexts) - 1 - skip_levels, -1, -1):
             options = self.counts[level].get(contexts[level], Counter())
             if max_duration is not None or scale is not None:

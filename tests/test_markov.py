@@ -78,3 +78,19 @@ def test_bar_distance_can_ignore_octaves():
     low, high = [Event(60, 8), Event(64, 8)], [Event(72, 8), Event(76, 8)]
     assert bar_distance(low, high) == 0.5  # every step has a different pitch, same rhythm
     assert bar_distance(low, high, pitch_classes=True) == 0
+
+
+@pytest.mark.parametrize("smoothing", ["witten-bell", "kneser-ney"])
+def test_smoothed_probabilities_sum_to_one(smoothing):
+    model = MarkovModel(1, metric=True, phrase_length=8, smoothing=smoothing).fit([cadence_melody()])
+    vocabulary = list(model.counts[0][()])
+    for history, position in [([], (BAR, 0)), ([Event(64, 2)], (BAR, 2)), ([Event(30, 3)], (BAR, 7 * BAR))]:
+        total = sum(model.probability(e, history, position) for e in vocabulary)
+        total += model.probability(Event(1, 1), history, position)  # the one unseen event
+        assert total == pytest.approx(1)
+
+
+def test_smoothed_sampling_still_fills_the_bar():
+    model = MarkovModel(1, metric=True, smoothing="kneser-ney", sampling="smoothed").fit([cadence_melody()])
+    bar = model.generate_bar([], BAR, random.Random(0))
+    assert sum(e.duration for e in bar) == BAR

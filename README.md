@@ -116,6 +116,10 @@ The evaluation needs no participants; testing with real users is future work.
   (`experiments/simulated_user.py`).
 - **Model selection:** variants are compared with 5-fold cross-validation over the train and
   validation melodies; the test melodies are used once, at the end, to report the chosen model.
+- **Smoothing and sampling:** Witten-Bell vs. interpolated Kneser-Ney (perplexity), and
+  generating from the counts of the longest context seen vs. from smoothed probabilities
+  (`experiments/sampling.py`). Neither change improved on the app's model, which keeps
+  Witten-Bell and backoff sampling.
 - **Musical coherence of generated bars**, compared with held-out melodies: perplexity,
   rhythm (onsets on weak sixteenths), share of notes in key, stable tones on strong beats,
   stepwise motion vs. leaps, and pitch-class distribution overlap

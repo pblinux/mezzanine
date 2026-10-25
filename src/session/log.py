@@ -48,13 +48,14 @@ class SessionLogger:
         selected: int | None,
         response_time: float,
         press_latency: float | None = None,
+        input: str | None = None,
     ) -> None:
         """Log one round: the candidates shown and what the person did.
 
         action is "select", "regenerate", "replay", "undo", "pause" or "quit"; selected is the
         0-based candidate index. response_time is the time the person took to act, as measured
         by the caller. press_latency, when known, is the time from the chosen item's highlight
-        to the switch press.
+        to the switch press; input says what made it ("switch" or "camera").
         """
         self._write(
             "round",
@@ -64,6 +65,7 @@ class SessionLogger:
             selected=selected,
             response_time=response_time,
             press_latency=press_latency,
+            input=input,
         )
 
     def end(self, phrase: list) -> None:

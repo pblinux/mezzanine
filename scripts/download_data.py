@@ -1,4 +1,4 @@
-"""Download the Nottingham and POP909 corpora and the GeneralUser GS SoundFont into data/.
+"""Download the Nottingham and POP909 corpora, the GeneralUser GS SoundFont and the face model into data/.
 
 Idempotent: files that already exist are not downloaded again.
 """
@@ -17,6 +17,10 @@ NOTTINGHAM_DIR = DATA / "corpus" / "nottingham"
 POP909_URL = "https://github.com/music-x-lab/POP909-Dataset/archive/refs/heads/master.zip"
 POP909_DIR = DATA / "corpus" / "pop909"
 POP909_FILES = ("beat_midi.txt", "chord_midi.txt", "key_audio.txt")
+
+# MediaPipe Face Landmarker (Apache-2.0), for the optional camera switch
+FACE_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+FACE_MODEL_PATH = DATA / "models" / "face_landmarker.task"
 
 SOUNDFONT_URL = "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/main/GeneralUser-GS.sf2"
 SOUNDFONT_PATH = DATA / "soundfonts" / "GeneralUser-GS.sf2"
@@ -62,6 +66,15 @@ def fetch_pop909() -> None:
     print(f"Corpus extracted to {POP909_DIR} ({sum(1 for _ in POP909_DIR.glob('*/*.mid'))} songs)")
 
 
+def fetch_face_model() -> None:
+    if FACE_MODEL_PATH.exists():
+        print(f"Face model already present at {FACE_MODEL_PATH}")
+        return
+    FACE_MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    FACE_MODEL_PATH.write_bytes(download(FACE_MODEL_URL))
+    print(f"Face model saved to {FACE_MODEL_PATH}")
+
+
 def fetch_soundfont() -> None:
     if SOUNDFONT_PATH.exists():
         print(f"SoundFont already present at {SOUNDFONT_PATH}")
@@ -75,3 +88,4 @@ if __name__ == "__main__":
     fetch_nottingham()
     fetch_pop909()
     fetch_soundfont()
+    fetch_face_model()

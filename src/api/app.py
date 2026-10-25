@@ -46,6 +46,8 @@ DIRECT_DURATION = STEPS_PER_BEAT // 2  # an eighth note
 DIRECT_OPTIONS = [Event(pitch, DIRECT_DURATION) for pitch in (60, 62, 64, 65, 67, 69, 71, 72)]
 DIRECT_OPTIONS.append(Event(None, DIRECT_DURATION))
 
+FACE_MODEL = Path(__file__).resolve().parents[2] / "data" / "models" / "face_landmarker.task"
+
 DEV_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]  # Nuxt dev server
 
 
@@ -158,6 +160,7 @@ class RoundRequest(BaseModel):
     press_latency: Annotated[float, Field(ge=0)] | None = Field(
         default=None, description="Seconds from the chosen item's highlight to the switch press, when scanned"
     )
+    input: Literal["switch", "camera"] | None = Field(default=None, description="What made the press, when scanned")
 
 
 class EndRequest(BaseModel):
@@ -181,6 +184,7 @@ def create_app(
     sessions_dir: Path = SESSIONS_DIR,
     soundfont: Path = DEFAULT_SOUNDFONT,
     harmonizer: Harmonizer | None = None,
+    face_model: Path = FACE_MODEL,
 ) -> FastAPI:
     """A given model and harmonizer serve every style (for tests); otherwise each style trains its own."""
     sessions: dict[str, SessionLogger] = {}
@@ -227,6 +231,13 @@ def create_app(
         if not soundfont.exists():
             raise HTTPException(404, "SoundFont not downloaded; run scripts/download_data.py")
         return FileResponse(soundfont, media_type="application/octet-stream", filename=soundfont.name)
+
+    @app.get("/models/face-landmarker")
+    def get_face_model() -> FileResponse:
+        """MediaPipe's face model for the optional camera switch; it runs in the browser, so video never leaves it."""
+        if not face_model.exists():
+            raise HTTPException(404, "Face model not downloaded; run scripts/download_data.py")
+        return FileResponse(face_model, media_type="application/octet-stream", filename=face_model.name)
 
     @app.post("/candidates")
     def candidates(request: CandidatesRequest) -> CandidatesResponse:
@@ -319,7 +330,13 @@ def create_app(
             raise HTTPException(422, "selected is out of range")
         options = [[e.to_event() for e in option] for option in request.options]
         log.round(
-            request.index, options, request.action, request.selected, request.response_time, request.press_latency
+            request.index,
+            options,
+            request.action,
+            request.selected,
+            request.response_time,
+            request.press_latency,
+            request.input,
         )
 
     @app.post("/sessions/{session_id}/end", status_code=204)

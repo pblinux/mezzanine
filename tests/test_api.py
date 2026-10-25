@@ -26,7 +26,9 @@ def client(tmp_path):
     # Tonic and dominant half-bars, alternating, so the tests don't need the chord annotations
     tonic, dominant = Counter({0: 4, 4: 2, 7: 2}), Counter({7: 4, 11: 2, 2: 2})
     harmonizer = Harmonizer(note_weight=4, beat_weight=2).fit_labeled([[("C", tonic), ("G", dominant)] * 8])
-    app = create_app(model, sessions_dir=tmp_path, soundfont=soundfont, harmonizer=harmonizer)
+    face_model = tmp_path / "face.task"
+    face_model.write_bytes(b"fake face model")
+    app = create_app(model, sessions_dir=tmp_path, soundfont=soundfont, harmonizer=harmonizer, face_model=face_model)
     with TestClient(app) as client:
         yield client
 
@@ -97,7 +99,7 @@ def test_session_is_logged(client, tmp_path):
 
     options = [events((60, 2)), events((62, 2))]
     rounds = f"/sessions/{session_id}/rounds"
-    assert client.post(rounds, json={"index": 0, "options": options, "action": "select", "selected": 1, "response_time": 2.5, "press_latency": 0.8}).status_code == 204
+    assert client.post(rounds, json={"index": 0, "options": options, "action": "select", "selected": 1, "response_time": 2.5, "press_latency": 0.8, "input": "camera"}).status_code == 204
     assert client.post(rounds, json={"index": 1, "options": options, "action": "regenerate", "response_time": 1.0}).status_code == 204
     assert client.post(rounds, json={"index": 2, "options": options, "action": "undo", "response_time": 0.5}).status_code == 204
     assert client.post(f"/sessions/{session_id}/end", json={"phrase": events((62, 2))}).status_code == 204
@@ -105,7 +107,7 @@ def test_session_is_logged(client, tmp_path):
     start, first, second, third, end = read_log(tmp_path)
     assert start["participant"] == "p01" and start["config"]["scan_ms"] == 1500 and start["session_id"] == session_id
     assert first["selected"] == 1 and first["response_time"] == 2.5 and first["candidates"][1] == options[1]
-    assert first["press_latency"] == 0.8
+    assert first["press_latency"] == 0.8 and first["input"] == "camera"
     assert second["action"] == "regenerate" and second["selected"] is None and second["press_latency"] is None
     assert third["action"] == "undo"
     assert end["phrase"] == events((62, 2))
@@ -227,3 +229,8 @@ def test_every_style_generates(client):
         response = client.post("/candidates", json={"history": [], "count": 2, "style": style, "seed": 1})
         assert response.status_code == 200 and response.json()["candidates"]
         assert client.post("/harmonize", json={"events": events((60, 16)), "style": style}).status_code == 200
+
+
+def test_face_model_is_served(client):
+    response = client.get("/models/face-landmarker")
+    assert response.status_code == 200 and response.content == b"fake face model"

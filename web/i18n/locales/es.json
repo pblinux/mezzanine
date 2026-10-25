@@ -31,6 +31,7 @@
     "phraseLength": "Largo de la frase (compases)",
     "phraseHelp": "Las opciones generadas cierran la frase en su último compás. Se puede seguir después.",
     "accompaniment": "Tocar acordes bajo la melodía",
+    "drums": "Tocar batería bajo la melodía",
     "tempo": "Tempo (pulsos por minuto)",
     "start": "Iniciar sesión",
     "reset": "Restablecer ajustes"

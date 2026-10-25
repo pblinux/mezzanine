@@ -2,7 +2,7 @@
 // The core loop: scan the options and controls with one switch, build the phrase, log every action
 import type { RoundAction } from '~/composables/useApi'
 import type { ScanGroup, ScanItem } from '~/composables/useScanner'
-import { stepSeconds, totalSteps, type Chord, type NoteEvent } from '~/utils/music'
+import { stepSeconds, totalSteps, type Chord, type DrumHit, type NoteEvent } from '~/utils/music'
 import { Stopwatch } from '~/utils/stopwatch'
 
 const { t } = useI18n()
@@ -24,6 +24,8 @@ const choices = ref<NoteEvent[][]>([])
 const options = ref<NoteEvent[][]>([])
 /** Accompaniment of each AI option, one chord per half-bar. */
 const optionChords = ref<Chord[][]>([])
+/** Drums of each AI option, steps from the start of its bar. */
+const optionDrums = ref<DrumHit[][]>([])
 const halfBar = config ? config.bar_length / 2 : 8
 const finished = ref(false)
 const logErrors = ref(0)
@@ -55,7 +57,11 @@ const groups = computed<ScanGroup[]>(() => [
       id: `option-${i}`,
       label: optionLabel(option, i),
       onHighlight: () => {
-        audio.play(option, secondsPerStep, settings.value.accompaniment ? optionChords.value[i] : [], halfBar)
+        audio.play(option, secondsPerStep, {
+          chords: settings.value.accompaniment ? optionChords.value[i] : [],
+          stepsPerChord: halfBar,
+          drums: settings.value.drums ? optionDrums.value[i] : [],
+        })
       },
       // Keep an AI option highlighted until its whole bar has sounded
       minMs: isAi ? totalSteps(option) * secondsPerStep * 1000 + 400 : 0,
@@ -90,6 +96,7 @@ async function loadOptions() {
     )
     options.value = response.candidates
     optionChords.value = response.chords
+    optionDrums.value = response.drums
   }
   else {
     options.value = config!.direct_options[settings.value.scale].map(note => [note])
@@ -101,7 +108,8 @@ const downloadStatus = ref('')
 async function download(format: 'midi' | 'wav') {
   downloadStatus.value = t('session.preparing')
   try {
-    const file = await api.exportPhrase(phrase.value, settings.value.bpm, settings.value.accompaniment, format)
+    const { bpm, accompaniment, drums, phraseLength } = settings.value
+    const file = await api.exportPhrase(phrase.value, { bpm, accompaniment, drums, phraseLength }, format)
     const link = document.createElement('a')
     link.href = URL.createObjectURL(file)
     link.download = `mezzanine-phrase.${format === 'midi' ? 'mid' : 'wav'}`
@@ -114,18 +122,15 @@ async function download(format: 'midi' | 'wav') {
   }
 }
 
-/** Play the whole phrase, over its chords when accompaniment is on. */
+/** Play the whole phrase, over its chords and drums when they are on. */
 async function playPhrase() {
-  let chords: Chord[] = []
-  if (settings.value.accompaniment) {
-    try {
-      chords = await api.harmonize(phrase.value)
-    }
-    catch {
-      // Without the API the phrase still plays, just without chords
-    }
-  }
-  await audio.play(phrase.value, secondsPerStep, chords, halfBar)
+  const { accompaniment, drums, phraseLength } = settings.value
+  // Without the API the phrase still plays, just without accompaniment
+  const [chords, hits] = await Promise.all([
+    accompaniment ? api.harmonize(phrase.value).catch(() => [] as Chord[]) : [],
+    drums ? api.drums(phrase.value, phraseLength).catch(() => [] as DrumHit[]) : [],
+  ])
+  await audio.play(phrase.value, secondsPerStep, { chords, stepsPerChord: halfBar, drums: hits })
 }
 
 async function onSelect(group: ScanGroup, item: ScanItem, pressLatency: number) {

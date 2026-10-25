@@ -31,6 +31,7 @@
     "phraseLength": "Phrase length (bars)",
     "phraseHelp": "Generated options close the phrase on its last bar. You can keep going after it.",
     "accompaniment": "Play chords under the melody",
+    "drums": "Play drums under the melody",
     "tempo": "Tempo (beats per minute)",
     "start": "Start session",
     "reset": "Reset settings"

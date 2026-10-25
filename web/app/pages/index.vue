@@ -184,6 +184,10 @@ watch(() => settings.value.locale, save)
           <input v-model="settings.accompaniment" type="checkbox">
           {{ t('setup.accompaniment') }}
         </label>
+        <label class="checkbox">
+          <input v-model="settings.drums" type="checkbox">
+          {{ t('setup.drums') }}
+        </label>
         <label>
           {{ t('setup.tempo') }}
           <input v-model.number="settings.bpm" type="number" min="40" max="200" required>

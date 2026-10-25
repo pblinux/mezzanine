@@ -1,4 +1,4 @@
-import type { Chord, NoteEvent } from '~/utils/music'
+import type { Chord, DrumHit, NoteEvent } from '~/utils/music'
 
 export interface ApiConfig {
   steps_per_beat: number
@@ -36,13 +36,32 @@ export function useApi() {
     soundfontUrl: `${base}/soundfont`,
     config: () => api<ApiConfig>('/config'),
     candidates: (history: NoteEvent[], count: number, scale: Scale, phraseLength: number) =>
-      api<{ candidates: NoteEvent[][], chords: Chord[][] }>('/candidates', {
+      api<{ candidates: NoteEvent[][], chords: Chord[][], drums: DrumHit[][] }>('/candidates', {
         method: 'POST',
         body: { history, count, scale, phrase_length: phraseLength },
       }),
     /** The phrase as a file to keep: MIDI, or audio rendered with the app's SoundFont. */
-    exportPhrase: (events: NoteEvent[], bpm: number, accompaniment: boolean, format: 'midi' | 'wav') =>
-      api<Blob>('/export', { method: 'POST', body: { events, bpm, accompaniment, format }, responseType: 'blob' }),
+    exportPhrase: (
+      events: NoteEvent[],
+      options: { bpm: number, accompaniment: boolean, drums: boolean, phraseLength: number },
+      format: 'midi' | 'wav',
+    ) =>
+      api<Blob>('/export', {
+        method: 'POST',
+        body: {
+          events,
+          bpm: options.bpm,
+          accompaniment: options.accompaniment,
+          drums: options.drums,
+          phrase_length: options.phraseLength,
+          format,
+        },
+        responseType: 'blob',
+      }),
+    /** Drums for a whole phrase, steps from its start. */
+    drums: (events: NoteEvent[], phraseLength: number) =>
+      api<{ hits: DrumHit[] }>('/drums', { method: 'POST', body: { events, phrase_length: phraseLength } })
+        .then(r => r.hits),
     /** Chords for a whole phrase, one per complete half-bar. */
     harmonize: (events: NoteEvent[]) =>
       api<{ chords: Chord[] }>('/harmonize', { method: 'POST', body: { events } }).then(r => r.chords),

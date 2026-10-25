@@ -22,6 +22,8 @@ export interface Settings {
   bpm: number
   /** Play chords under the melody. */
   accompaniment: boolean
+  /** Play drums under the melody (off by default: extra sound can overwhelm some people). */
+  drums: boolean
   voice: boolean
   /** Latest reaction-time calibration; only valid for the participant it was measured with. */
   calibration: Calibration | null
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   phraseLength: 4,
   bpm: 100,
   accompaniment: true,
+  drums: false,
   voice: true,
   calibration: null,
 }

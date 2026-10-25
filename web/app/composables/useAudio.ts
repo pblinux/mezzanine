@@ -1,6 +1,6 @@
 import { WorkletSynthesizer } from 'spessasynth_lib'
 import processorUrl from 'spessasynth_lib/dist/spessasynth_processor.min.js?url'
-import type { Chord, NoteEvent } from '~/utils/music'
+import type { Chord, DrumHit, NoteEvent } from '~/utils/music'
 
 const CHANNEL = 0
 const VELOCITY = 100
@@ -9,6 +9,7 @@ const PIANO = 0 // General MIDI program
 const CHORD_CHANNEL = 1
 const CHORD_VELOCITY = 45
 const STRINGS = 48 // General MIDI String Ensemble 1
+const DRUM_CHANNEL = 9 // General MIDI percussion
 
 // The synth can't cancel notes scheduled ahead, so notes are handed to it only shortly before
 // they sound; stopping drops the rest
@@ -100,10 +101,14 @@ export function useAudio() {
   }
 
   /**
-   * Play events back to back, optionally over chords (one every stepsPerChord grid steps);
-   * resolves when the last event ends (or when stopped).
+   * Play events back to back, optionally over chords (one every stepsPerChord grid steps) and
+   * drums (steps from the start); resolves when the last event ends (or when stopped).
    */
-  function play(events: NoteEvent[], secondsPerStep: number, chords: Chord[] = [], stepsPerChord = 8): Promise<void> {
+  function play(
+    events: NoteEvent[],
+    secondsPerStep: number,
+    { chords = [], stepsPerChord = 8, drums = [] }: { chords?: Chord[], stepsPerChord?: number, drums?: DrumHit[] } = {},
+  ): Promise<void> {
     stop()
     if (!context || !synth) return Promise.resolve()
     const start = context.currentTime + 0.05
@@ -116,6 +121,11 @@ export function useAudio() {
         messages.push({ time: off, on: false, channel: CHORD_CHANNEL, pitch, velocity: 0 })
       }
     })
+    for (const hit of drums) {
+      const on = start + hit.step * secondsPerStep
+      messages.push({ time: on, on: true, channel: DRUM_CHANNEL, pitch: hit.key, velocity: hit.velocity })
+      messages.push({ time: on + secondsPerStep, on: false, channel: DRUM_CHANNEL, pitch: hit.key, velocity: 0 })
+    }
     let time = start
     for (const event of events) {
       const end = time + event.duration * secondsPerStep

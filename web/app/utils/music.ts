@@ -4,6 +4,14 @@ export interface NoteEvent {
   duration: number
 }
 
+/** A drum hit, in grid steps from the start of its bar or phrase. */
+export interface DrumHit {
+  step: number
+  /** General MIDI percussion key. */
+  key: number
+  velocity: number
+}
+
 /** An accompaniment chord: one per half-bar. */
 export interface Chord {
   name: string

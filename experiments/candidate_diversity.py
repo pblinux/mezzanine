@@ -9,14 +9,14 @@ Diversity: mean and minimum pairwise distance between the 3 candidates (0 = iden
 Quality: the coherence metrics of harmonic_coherence.py over all candidates, next to the real
 melodies, to check that diversity doesn't come from odd outliers.
 
-Usage: python experiments/candidate_diversity.py [rounds] [--final]
+Usage: python experiments/candidate_diversity.py [rounds] [--final] [--style folk|pop]
 """
 
 import itertools
 import random
 import statistics
-import sys
 
+import cli
 from bar_rhythm import BAR_LENGTH
 from harmonic_coherence import coherence, pitch_class_histogram
 from phrase_cadence import real_phrases
@@ -30,10 +30,9 @@ POOLS = [None, 6, 12, 24]
 
 
 def main() -> None:
-    final = "--final" in sys.argv
-    args = [a for a in sys.argv[1:] if a != "--final"]
+    final, style, args = cli.parse()
     rounds = int(args[0]) if args else 300
-    fit, evaluate = ([m for m in ms if m.time_signature == (4, 4)] for ms in experiment_splits(final))
+    fit, evaluate = ([m for m in ms if m.time_signature == (4, 4)] for ms in experiment_splits(final, style))
     model = MarkovModel(1, metric=True, phrase_length=8).fit(fit)
 
     phrases = real_phrases(evaluate)

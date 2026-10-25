@@ -9,14 +9,14 @@ By default every variant is compared with 5-fold cross-validation over the devel
 single validation split is too small to separate close variants. With --final, models learn
 from development and are evaluated once on the test split, to report the chosen model.
 
-Usage: python experiments/markov_order.py [max_order] [--final]
+Usage: python experiments/markov_order.py [max_order] [--final] [--style folk|pop]
 """
 
 import math
 import statistics
-import sys
 from collections.abc import Sequence
 
+import cli
 from mezzanine.generator.corpus import Melody, cross_validation_folds, experiment_splits
 from mezzanine.generator.markov import MarkovModel
 
@@ -34,8 +34,7 @@ def perplexity(model: MarkovModel, melodies: Sequence[Melody]) -> float:
     return math.exp(-log_prob / count)
 
 
-final = "--final" in sys.argv
-args = [a for a in sys.argv[1:] if a != "--final"]
+final, style, args = cli.parse()
 max_order = int(args[0]) if args else 4
 
 # (label, model settings); the reference is the model the app currently uses
@@ -46,14 +45,14 @@ variants += [(f"{order} metric, phrase {length}", dict(order=order, metric=True,
              for order in (1, 2) for length in (4, 8) if order <= max_order]
 
 if final:
-    fit, evaluate = experiment_splits(final=True)
+    fit, evaluate = experiment_splits(final=True, style=style)
     print(f"Fit on development: {len(fit)} melodies | Evaluate once on test: {len(evaluate)} melodies")
     print(f"{'variant':>20}  {'test ppl':>8}")
     for label, settings in variants:
         model = MarkovModel(**settings).fit(fit)
         print(f"{label:>20}  {perplexity(model, evaluate):>8.2f}")
 else:
-    folds = cross_validation_folds()
+    folds = cross_validation_folds(style=style)
     print(f"5-fold cross-validation over {sum(len(e) for _, e in folds)} development melodies")
     print(f"Δ: paired difference with '{REFERENCE}' (negative is better), and folds where the variant wins")
     results = {}

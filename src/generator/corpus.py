@@ -22,6 +22,7 @@ STEPS_PER_BEAT = 4  # sixteenth-note grid, with the quarter note as the beat
 TEST_FRACTION = 0.15
 VALIDATION_FRACTION = 0.15
 SPLITS = ("train", "validation", "test", "development", "all")
+STYLES = ("folk", "pop")  # Nottingham, POP909
 
 
 @dataclass(frozen=True)
@@ -37,11 +38,17 @@ class Melody:
     start: int  # grid step of the first event, always on a bar line (the corpus aligns bars to step 0)
     bar_length: int  # in grid steps
     time_signature: tuple[int, int]
+    chords: list[str | None] | None = None  # annotated chord per half-bar, when the corpus brings them inline
+
+
+def _source(name: str) -> str:
+    """The piece a melody comes from: segments of one song ("pop909-001#2") share its split."""
+    return name.split("#")[0]
 
 
 def split_of(name: str) -> str:
     """Assign a melody to "train", "validation" or "test", stable across runs and machines."""
-    bucket = int(hashlib.md5(name.encode()).hexdigest(), 16) % 100
+    bucket = int(hashlib.md5(_source(name).encode()).hexdigest(), 16) % 100
     if bucket < TEST_FRACTION * 100:
         return "test"
     if bucket < (TEST_FRACTION + VALIDATION_FRACTION) * 100:
@@ -96,25 +103,34 @@ def in_split(name: str, split: str) -> bool:
     return split_of(name) == split
 
 
-def load_corpus(split: str = "train", melody_dir: Path = MELODY_DIR) -> list[Melody]:
-    """Load the melodies of one split (see SPLITS)."""
+def load_corpus(split: str = "train", melody_dir: Path = MELODY_DIR, style: str = "folk") -> list[Melody]:
+    """Load the melodies of one split (see SPLITS) of one style (see STYLES)."""
+    if style == "pop":
+        from mezzanine.generator.pop909 import POP909_DIR, load_song
+
+        songs = sorted(d for d in POP909_DIR.iterdir() if d.is_dir() and in_split(f"pop909-{d.name}", split))
+        return [melody for song in songs for melody in load_song(song)]
+    if style != "folk":
+        raise ValueError(f"Unknown style: {style}")
     return [load_melody(p) for p in sorted(melody_dir.glob("*.mid")) if in_split(p.stem, split)]
 
 
 def fold_of(name: str, folds: int) -> int:
     """Cross-validation fold of a melody, stable across runs and machines."""
-    return int(hashlib.sha1(name.encode()).hexdigest(), 16) % folds
+    return int(hashlib.sha1(_source(name).encode()).hexdigest(), 16) % folds
 
 
-def cross_validation_folds(folds: int = 5) -> list[tuple[list[Melody], list[Melody]]]:
+def cross_validation_folds(folds: int = 5, style: str = "folk") -> list[tuple[list[Melody], list[Melody]]]:
     """(fit, evaluate) pairs over the development melodies; the test split is never touched."""
-    development = load_corpus("development")
+    development = load_corpus("development", style=style)
     return [
         ([m for m in development if fold_of(m.name, folds) != k], [m for m in development if fold_of(m.name, folds) == k])
         for k in range(folds)
     ]
 
 
-def experiment_splits(final: bool) -> tuple[list[Melody], list[Melody]]:
+def experiment_splits(final: bool, style: str = "folk") -> tuple[list[Melody], list[Melody]]:
     """(fit, evaluate) melodies: train and validation while developing, development and test at the end."""
-    return (load_corpus("development"), load_corpus("test")) if final else (load_corpus("train"), load_corpus("validation"))
+    if final:
+        return load_corpus("development", style=style), load_corpus("test", style=style)
+    return load_corpus("train", style=style), load_corpus("validation", style=style)

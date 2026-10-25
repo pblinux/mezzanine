@@ -72,6 +72,8 @@ def sounding_pitch_classes(events: Sequence[Event], start: int, end: int, beat_w
 
 def bar_chords(melody: Melody, chords_dir: Path = CHORDS_DIR) -> list[str | None] | None:
     """The annotated chord of every half-bar of a melody (None where unknown), or None without annotations."""
+    if melody.chords is not None:
+        return melody.chords  # corpora like POP909 bring them with the melody
     path = chords_dir / f"{melody.name}.mid"
     if not path.exists():
         return None

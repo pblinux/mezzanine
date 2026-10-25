@@ -11,13 +11,13 @@ Metrics, all computed per bar in 4/4 (melodies are transposed to C):
 These follow common practice for evaluating symbolic music generation: compare simple musical
 statistics of generated and real music instead of judging single outputs.
 
-Usage: python experiments/harmonic_coherence.py [order] [bars] [--final]
+Usage: python experiments/harmonic_coherence.py [order] [bars] [--final] [--style folk|pop]
 """
 
 import random
-import sys
 from collections import Counter
 
+import cli
 from bar_rhythm import STEPS_PER_BEAT, corpus_bars, generated_bars, onset_steps
 
 from mezzanine.generator.corpus import Event, experiment_splits
@@ -55,12 +55,11 @@ def coherence(bars: list[list[Event]], reference: dict[int, float]) -> dict[str,
 
 
 def main() -> None:
-    final = "--final" in sys.argv
-    args = [a for a in sys.argv[1:] if a != "--final"]
+    final, style, args = cli.parse()
     order = int(args[0]) if args else 1
     count = int(args[1]) if len(args) > 1 else 2000
     fit, evaluate = (
-        [m for m in melodies if m.time_signature == (4, 4)] for melodies in experiment_splits(final)
+        [m for m in melodies if m.time_signature == (4, 4)] for melodies in experiment_splits(final, style)
     )
     real_bars = corpus_bars(evaluate)
     reference = pitch_class_histogram(real_bars)

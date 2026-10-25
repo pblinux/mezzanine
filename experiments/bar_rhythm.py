@@ -5,15 +5,15 @@ corpus. A model that ignores the metric position tends to overuse them, especial
 of a bar, where only short events still fit. This compares held-out test bars with bars
 generated with and without the metric position.
 
-Usage: python experiments/bar_rhythm.py [order] [bars] [--final]
+Usage: python experiments/bar_rhythm.py [order] [bars] [--final] [--style folk|pop]
 
 Compares with validation bars while developing; --final uses the test split (see markov_order.py).
 """
 
 import random
-import sys
 from collections.abc import Iterable
 
+import cli
 from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, experiment_splits
 from mezzanine.generator.markov import MarkovModel
 
@@ -70,12 +70,11 @@ def generated_bars(
 
 
 def main() -> None:
-    final = "--final" in sys.argv
-    args = [a for a in sys.argv[1:] if a != "--final"]
+    final, style, args = cli.parse()
     order = int(args[0]) if args else 1
     count = int(args[1]) if len(args) > 1 else 2000
     fit, evaluate = (
-        [m for m in melodies if m.time_signature == (4, 4)] for melodies in experiment_splits(final)
+        [m for m in melodies if m.time_signature == (4, 4)] for melodies in experiment_splits(final, style)
     )
 
     print(f"Share of onsets on weak sixteenths, order {order}, {count} generated bars per model")

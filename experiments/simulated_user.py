@@ -22,13 +22,13 @@ a press comes REACTION seconds after the wanted item lights up.
 Measured per phrase: switch presses, time, and fidelity (1 - bar distance to the target bar,
 octave-insensitive, averaged over bars; 1 = the phrase the person had in mind).
 
-Usage: python experiments/simulated_user.py [phrases] [--final]
+Usage: python experiments/simulated_user.py [phrases] [--final] [--style folk|pop]
 """
 
 import random
 import statistics
-import sys
 
+import cli
 from bar_rhythm import BAR_LENGTH
 from phrase_cadence import real_phrases
 
@@ -118,10 +118,9 @@ def simulate_ai(
 
 
 def main() -> None:
-    final = "--final" in sys.argv
-    args = [a for a in sys.argv[1:] if a != "--final"]
+    final, style, args = cli.parse()
     count = int(args[0]) if args else 200
-    fit, evaluate = ([m for m in ms if m.time_signature == (4, 4)] for ms in experiment_splits(final))
+    fit, evaluate = ([m for m in ms if m.time_signature == (4, 4)] for ms in experiment_splits(final, style))
     model = MarkovModel(1, metric=True, phrase_length=PHRASE).fit(fit)
     targets = real_phrases(evaluate)
     targets = random.Random(7).sample(targets, min(count, len(targets)))

@@ -20,13 +20,13 @@ Metrics:
 By default, 5-fold cross-validation over the development melodies; --final fits on development
 and evaluates once on test.
 
-Usage: python experiments/harmonization.py [--final]
+Usage: python experiments/harmonization.py [--final] [--style folk|pop]
 """
 
 import statistics
-import sys
 from collections import Counter
 
+import cli
 from mezzanine.generator.corpus import STEPS_PER_BEAT, cross_validation_folds, experiment_splits
 from mezzanine.generator.harmony import Harmonizer, bar_chords, chord_pitch_classes, sounding_pitch_classes
 
@@ -85,12 +85,12 @@ METHODS = [
 
 
 def main() -> None:
-    final = "--final" in sys.argv
+    final, style, _ = cli.parse()
     if final:
-        splits = [experiment_splits(final=True)]
+        splits = [experiment_splits(final=True, style=style)]
         print("Fit on development, evaluate once on test")
     else:
-        splits = cross_validation_folds()
+        splits = cross_validation_folds(style=style)
         print("5-fold cross-validation over the development melodies (mean ± sd over folds)")
     splits = [([m for m in f if m.time_signature == FOUR_FOUR], [m for m in e if m.time_signature == FOUR_FOUR]) for f, e in splits]
     labels = {m.name: bar_chords(m) for _, e in splits for m in e}

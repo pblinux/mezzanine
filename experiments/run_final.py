@@ -43,7 +43,10 @@ def main() -> None:
     if unknown := set(styles) - set(STYLES):
         raise SystemExit(f"Unknown style(s): {', '.join(unknown)}")
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=HERE).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", "../src", "."], capture_output=True, text=True, cwd=HERE).stdout.strip()
+    # Reports in results/ don't count: they are what this script writes
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain", "--", "../src", ".", ":!results"], capture_output=True, text=True, cwd=HERE
+    ).stdout.strip()
     if dirty:
         raise SystemExit("Commit the code first: the report must match a commit exactly.")
     lines = [

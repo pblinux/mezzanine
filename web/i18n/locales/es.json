@@ -38,7 +38,16 @@
     "drums": "Tocar batería bajo la melodía",
     "tempo": "Tempo (pulsos por minuto)",
     "start": "Iniciar sesión",
-    "reset": "Restablecer ajustes"
+    "reset": "Restablecer ajustes",
+    "cameraLegend": "Pulsador por cámara",
+    "camera": "Usar un gesto facial como pulsador (cámara)",
+    "cameraPrivacy": "Opcional. El video se queda en este computador: no se graba ni se envía nada. El teclado y los clics siguen funcionando.",
+    "gesture": "Gesto",
+    "holdMs": "Sostener el gesto durante (milisegundos)",
+    "cameraCalibrated": "Configurado para este participante y gesto: umbral {threshold}%.",
+    "cameraNotCalibrated": "Aún sin configurar para este participante y gesto.",
+    "cameraSetup": "Configurar cámara",
+    "cameraNeeded": "El pulsador por cámara está activado: configúralo primero para este participante, o desactívalo."
   },
   "session": {
     "pageTitle": "Mezzanine · Sesión",
@@ -123,5 +132,33 @@
     "low": "{note} grave",
     "rest": "Silencio",
     "seconds": "{value} s"
+  },
+  "gestures": {
+    "mouth": "Abrir la boca",
+    "eyebrows": "Levantar las cejas",
+    "smile": "Sonreír",
+    "eyes": "Cerrar ambos ojos"
+  },
+  "camera": {
+    "pageTitle": "Mezzanine · Pulsador por cámara",
+    "header": "Configuración del pulsador por cámara",
+    "title": "Pulsador por cámara: {gesture}",
+    "intro": "Siéntate frente a la cámara con buena luz. Primero mantén la cara relajada unos segundos; luego haz el gesto y sostenlo. Sostener el gesto cuenta como una pulsación; relaja la cara antes de la siguiente.",
+    "preview": "Vista previa de la cámara",
+    "meter": "Intensidad del gesto",
+    "meterValue": "{score}%",
+    "meterValueThreshold": "{score}% · umbral {threshold}%",
+    "start": "Empezar calibración",
+    "rest": "Mantén la cara relajada… {n}",
+    "gesture": "Ahora: {gesture}, y sostenlo… {n}",
+    "result": "Listo: umbral {threshold}%.",
+    "test": "Pruébalo: cada gesto detectado ilumina el recuadro y suena.",
+    "detected": "Detectado {n} vez | Detectado {n} veces",
+    "tooClose": "Para la cámara, el gesto y la cara relajada se ven demasiado parecidos. Prueba un gesto más marcado, mejor luz u otro gesto.",
+    "save": "Guardar y volver",
+    "loading": "Encendiendo la cámara…",
+    "ready": "Cámara lista",
+    "noFace": "No hay una cara a la vista",
+    "error": "Cámara no disponible: {message}"
   }
 }

@@ -28,6 +28,8 @@ export interface RoundLog {
   response_time: number
   /** Seconds from the chosen item's highlight to the switch press, when scanned. */
   press_latency?: number | null
+  /** What made the press, when scanned. */
+  input?: 'switch' | 'camera' | null
 }
 
 /** Typed client for the local FastAPI server. */

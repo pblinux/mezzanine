@@ -44,6 +44,7 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
   const itemIndex = ref(0)
   let loops = 0
   let lastPress = -Infinity
+  const lastInput = ref<'switch' | 'camera'>('switch')
   let highlightedAt = 0
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -110,11 +111,15 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
     clearFeedback()
   }
 
-  /** The switch. Presses too close to the previous one are ignored (e.g. tremor, bounce). */
-  async function press() {
+  /**
+   * The switch, whether a key, a click or a camera gesture. Presses too close to the previous
+   * one are ignored (e.g. tremor, bounce), whatever made them.
+   */
+  async function press(input: 'switch' | 'camera' = 'switch') {
     const now = performance.now()
     if (now - lastPress < settings.value.ignoreRepeatMs) return
     lastPress = now
+    lastInput.value = input
     if (!running.value || busy.value) return
 
     if (paused.value) {
@@ -144,5 +149,5 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
 
   onBeforeUnmount(stop)
 
-  return { running, paused, busy, level, highlightedId, currentLabel, start, stop, pause, press }
+  return { running, paused, busy, level, highlightedId, currentLabel, lastInput, start, stop, pause, press }
 }

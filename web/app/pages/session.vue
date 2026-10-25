@@ -3,6 +3,7 @@
 import type { RoundAction } from '~/composables/useApi'
 import type { ScanGroup, ScanItem } from '~/composables/useScanner'
 import { stepSeconds, totalSteps, type Chord, type DrumHit, type NoteEvent } from '~/utils/music'
+import { GestureTrigger } from '~/utils/gesture'
 import { Stopwatch } from '~/utils/stopwatch'
 
 const { t } = useI18n()
@@ -81,6 +82,7 @@ function log(action: RoundAction, selected: number | null = null, pressLatency: 
     selected,
     response_time: clock.seconds(),
     press_latency: pressLatency,
+    input: pressLatency === null ? null : scanner.lastInput.value,
   }
   clock.reset()
   api.logRound(sessionId.value, round).catch(() => { logErrors.value++ })
@@ -211,11 +213,46 @@ onMounted(async () => {
     return
   }
   window.addEventListener('keydown', onKey)
+  if (cameraActive) startCamera()
   clock.reset()
   scanner.start()
 })
 
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  stopCamera()
+})
+
+// Camera switch: a held facial gesture presses like the switch does
+const camera = useCameraSwitch()
+const cameraCalibration = settings.value.cameraCalibration
+const cameraActive = settings.value.cameraEnabled && !!cameraCalibration
+let stopListening = () => {}
+
+function startCamera() {
+  const trigger = new GestureTrigger(cameraCalibration!.threshold, settings.value.cameraHoldMs)
+  stopListening = camera.listen((score, time) => {
+    if (score === null) trigger.reset() // the face left the camera
+    else if (trigger.update(score, time) && !finished.value) scanner.press('camera')
+  })
+  camera.start()
+}
+
+function stopCamera() {
+  stopListening()
+  if (cameraActive) camera.stop()
+}
+
+const cameraStatusText = computed(() => {
+  if (!cameraActive) return ''
+  return {
+    off: '',
+    loading: t('camera.loading'),
+    ready: t('camera.ready'),
+    'no-face': t('camera.noFace'),
+    error: t('camera.error', { message: camera.errorMessage.value }),
+  }[camera.status.value]
+})
 
 function isHighlighted(id: string) {
   return scanner.highlightedId.value === id && !scanner.paused.value
@@ -230,6 +267,9 @@ function isHighlighted(id: string) {
         {{ t('session.logErrors', logErrors) }}
       </span>
       <span v-else-if="!finished" class="hint">{{ t('session.escHint') }}</span>
+      <span v-if="cameraActive && !finished" class="camera-status" :class="{ warning: camera.status.value !== 'ready' }" role="status">
+        {{ cameraStatusText }}
+      </span>
     </header>
 
     <div v-if="startError" class="start-error" role="alert">
@@ -359,6 +399,12 @@ function isHighlighted(id: string) {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+}
+.camera-status {
+  font-weight: 600;
+}
+.camera-status.warning {
+  color: var(--danger);
 }
 .log-error {
   color: var(--danger);

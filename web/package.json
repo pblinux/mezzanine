@@ -8,9 +8,11 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "typecheck": "nuxi typecheck"
+    "typecheck": "nuxi typecheck",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.1.1",
     "@nuxtjs/i18n": "^10.6.0",
     "nuxt": "^4.5.2",
     "spessasynth_lib": "^4.3.14",
@@ -19,6 +21,7 @@
   },
   "devDependencies": {
     "typescript": "^6.0.3",
+    "vitest": "^5.0.5",
     "vue-tsc": "^3.3.12"
   }
 }

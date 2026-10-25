@@ -1,5 +1,6 @@
 import type { Condition, Scale, Style } from './useApi'
 import type { Calibration } from '~/utils/calibration'
+import { DEFAULT_HOLD_MS, type CameraCalibration, type Gesture } from '~/utils/gesture'
 
 export type Locale = 'en' | 'es'
 
@@ -29,6 +30,13 @@ export interface Settings {
   voice: boolean
   /** Latest reaction-time calibration; only valid for the participant it was measured with. */
   calibration: Calibration | null
+  /** A facial gesture read by the camera also works as the switch. */
+  cameraEnabled: boolean
+  cameraGesture: Gesture
+  /** How long the gesture must be held to count, in milliseconds. */
+  cameraHoldMs: number
+  /** Only valid for the participant and gesture it was measured with. */
+  cameraCalibration: CameraCalibration | null
 }
 
 function browserLocale(): Locale {
@@ -51,6 +59,10 @@ export const DEFAULT_SETTINGS: Settings = {
   drums: false,
   voice: true,
   calibration: null,
+  cameraEnabled: false,
+  cameraGesture: 'mouth',
+  cameraHoldMs: DEFAULT_HOLD_MS,
+  cameraCalibration: null,
 }
 
 const STORAGE_KEY = 'mezzanine.settings'

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Facilitator setup: who is playing, which condition, and the scanning settings
 import { DEFAULT_SETTINGS } from '~/composables/useSettings'
+import { GESTURES } from '~/utils/gesture'
 
 const { t } = useI18n()
 useHead({ title: () => t('setup.pageTitle') })
@@ -14,7 +15,14 @@ const { settings, save } = useSettings()
 const loadError = ref('')
 const participantPattern = '[A-Za-z0-9_\\-]{1,32}'
 const participantValid = computed(() => new RegExp(`^${participantPattern}$`).test(settings.value.participant))
-const canStart = computed(() => audio.ready.value && !!serverConfig.value && participantValid.value)
+const canPrepare = computed(() => audio.ready.value && !!serverConfig.value && participantValid.value)
+// With the camera on, it must be set up for this participant and gesture before starting
+const cameraCalibration = computed(() => {
+  const c = settings.value.cameraCalibration
+  return c && c.participant === settings.value.participant && c.gesture === settings.value.cameraGesture ? c : null
+})
+const cameraReady = computed(() => !settings.value.cameraEnabled || !!cameraCalibration.value)
+const canStart = computed(() => canPrepare.value && cameraReady.value)
 
 // Scan time is edited in seconds, stored in milliseconds
 const scanSeconds = computed({
@@ -40,10 +48,25 @@ watch(() => settings.value.participant, (participant) => {
   if (settings.value.calibration && settings.value.calibration.participant !== participant) {
     settings.value.calibration = null
   }
+  if (settings.value.cameraCalibration && settings.value.cameraCalibration.participant !== participant) {
+    settings.value.cameraCalibration = null
+  }
+})
+watch(() => settings.value.cameraGesture, (gesture) => {
+  if (settings.value.cameraCalibration && settings.value.cameraCalibration.gesture !== gesture) {
+    settings.value.cameraCalibration = null
+  }
 })
 
+async function setUpCamera() {
+  if (!canPrepare.value) return
+  save()
+  await audio.unlock()
+  await navigateTo('/camera')
+}
+
 async function calibrate() {
-  if (!canStart.value) return
+  if (!canPrepare.value) return
   save()
   await audio.unlock()
   await navigateTo('/calibrate')
@@ -127,7 +150,7 @@ watch(() => settings.value.locale, save)
           <p v-else class="help-inline">
             {{ t('setup.notCalibrated') }}
           </p>
-          <button type="button" class="secondary" :disabled="!canStart" @click="calibrate">
+          <button type="button" class="secondary" :disabled="!canPrepare" @click="calibrate">
             {{ calibration ? t('setup.calibrateAgain') : t('setup.calibrate') }}
           </button>
         </div>
@@ -143,6 +166,42 @@ watch(() => settings.value.locale, save)
           <input v-model="settings.voice" type="checkbox" :disabled="!speech.supported">
           {{ t('setup.voice') }}
         </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('setup.cameraLegend') }}</legend>
+        <label class="checkbox">
+          <input v-model="settings.cameraEnabled" type="checkbox" aria-describedby="camera-privacy">
+          {{ t('setup.camera') }}
+        </label>
+        <p id="camera-privacy" class="help-inline">
+          {{ t('setup.cameraPrivacy') }}
+        </p>
+        <template v-if="settings.cameraEnabled">
+          <label>
+            {{ t('setup.gesture') }}
+            <select v-model="settings.cameraGesture">
+              <option v-for="gesture in GESTURES" :key="gesture" :value="gesture">
+                {{ t(`gestures.${gesture}`) }}
+              </option>
+            </select>
+          </label>
+          <label>
+            {{ t('setup.holdMs') }}
+            <input v-model.number="settings.cameraHoldMs" type="number" min="150" max="3000" step="50" required>
+          </label>
+          <div class="calibration">
+            <p v-if="cameraCalibration" class="help-inline">
+              {{ t('setup.cameraCalibrated', { threshold: Math.round(cameraCalibration.threshold * 100) }) }}
+            </p>
+            <p v-else class="help-inline" :class="{ warning: participantValid }">
+              {{ t('setup.cameraNotCalibrated') }}
+            </p>
+            <button type="button" class="secondary" :disabled="!canPrepare" @click="setUpCamera">
+              {{ t('setup.cameraSetup') }}
+            </button>
+          </div>
+        </template>
       </fieldset>
 
       <fieldset>
@@ -204,6 +263,9 @@ watch(() => settings.value.locale, save)
         </label>
       </fieldset>
 
+      <p v-if="canPrepare && !cameraReady" class="help-inline warning" role="status">
+        {{ t('setup.cameraNeeded') }}
+      </p>
       <div class="actions">
         <button type="submit" :disabled="!canStart">
           {{ t('setup.start') }}
@@ -274,6 +336,10 @@ select {
   margin: -0.75rem 0 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+.help-inline.warning {
+  color: var(--danger);
+  font-weight: 600;
 }
 .language {
   max-width: 16rem;

@@ -38,7 +38,16 @@
     "drums": "Play drums under the melody",
     "tempo": "Tempo (beats per minute)",
     "start": "Start session",
-    "reset": "Reset settings"
+    "reset": "Reset settings",
+    "cameraLegend": "Camera switch",
+    "camera": "Use a facial gesture as the switch (camera)",
+    "cameraPrivacy": "Optional. The video stays on this computer: nothing is recorded or sent. The keyboard and clicks keep working.",
+    "gesture": "Gesture",
+    "holdMs": "Hold the gesture for (milliseconds)",
+    "cameraCalibrated": "Set up for this participant and gesture: threshold {threshold}%.",
+    "cameraNotCalibrated": "Not set up yet for this participant and gesture.",
+    "cameraSetup": "Set up camera",
+    "cameraNeeded": "The camera switch is on: set it up for this participant first, or turn it off."
   },
   "session": {
     "pageTitle": "Mezzanine · Session",
@@ -123,5 +132,33 @@
     "low": "low {note}",
     "rest": "Rest",
     "seconds": "{value} s"
+  },
+  "gestures": {
+    "mouth": "Open the mouth",
+    "eyebrows": "Raise the eyebrows",
+    "smile": "Smile",
+    "eyes": "Close both eyes"
+  },
+  "camera": {
+    "pageTitle": "Mezzanine · Camera switch",
+    "header": "Camera switch setup",
+    "title": "Camera switch: {gesture}",
+    "intro": "Sit facing the camera with good light. First keep your face relaxed for a few seconds, then do the gesture and hold it. Holding the gesture counts as one press; relax before the next one.",
+    "preview": "Camera preview",
+    "meter": "Gesture strength",
+    "meterValue": "{score}%",
+    "meterValueThreshold": "{score}% · threshold {threshold}%",
+    "start": "Start calibration",
+    "rest": "Keep your face relaxed… {n}",
+    "gesture": "Now: {gesture}, and hold it… {n}",
+    "result": "Ready: threshold {threshold}%.",
+    "test": "Try it: each detected gesture lights the box and sounds.",
+    "detected": "Detected {n} time | Detected {n} times",
+    "tooClose": "The gesture and the relaxed face look too alike for the camera. Try a bigger gesture, better light, or another gesture.",
+    "save": "Save and go back",
+    "loading": "Starting the camera…",
+    "ready": "Camera ready",
+    "noFace": "No face in view",
+    "error": "Camera unavailable: {message}"
   }
 }

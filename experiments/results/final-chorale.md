@@ -1,6 +1,6 @@
 # Final evaluation on the test split
 
-Run on 2026-10-25 at commit `1c66cdb`, with `python experiments/run_final.py`.
+Run on 2026-10-25 at commit `d1937ae`, with `python experiments/run_final.py chorale`.
 The model was frozen before this run; the test melodies were not used for any decision.
 
 ## Chorale

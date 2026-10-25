@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from mezzanine.audio.export import midi_bytes, phrase_to_midi, wav_bytes
 from mezzanine.audio.synth import DEFAULT_SOUNDFONT
-from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, load_corpus
+from mezzanine.generator.corpus import STEPS_PER_BEAT, STYLES, Event, load_corpus
 from mezzanine.generator.drums import drum_bar, drum_phrase
 from mezzanine.generator.harmony import Harmonizer, voicing
 from mezzanine.generator.markov import MarkovModel
@@ -67,6 +67,7 @@ class ConfigResponse(BaseModel):
     min_candidates: int
     max_candidates: int
     scales: list[str]
+    styles: list[str]
     phrase_lengths: list[int]
     direct_options: dict[str, list[EventModel]] = Field(description="Direct-condition options for each scale")
 
@@ -74,9 +75,13 @@ class ConfigResponse(BaseModel):
 Scale = Literal[tuple(SCALES)]  # type: ignore[valid-type]
 
 
+Style = Literal[STYLES]  # type: ignore[valid-type]
+
+
 class CandidatesRequest(BaseModel):
     history: list[EventModel] = Field(default_factory=list, description="Phrase so far; must end on a bar line")
     count: Annotated[int, Field(ge=MIN_CANDIDATES, le=MAX_CANDIDATES)] = 3
+    style: Style = "folk"
     scale: Scale = "any"
     phrase_length: Literal[PHRASE_LENGTHS] = 4  # type: ignore[valid-type]
     seed: int | None = None
@@ -114,12 +119,14 @@ class DrumsResponse(BaseModel):
 
 class HarmonizeRequest(BaseModel):
     events: list[EventModel]
+    style: Style = "folk"
 
 
 class ExportRequest(BaseModel):
     events: list[EventModel] = Field(min_length=1, max_length=2000)
     bpm: Annotated[float, Field(ge=40, le=200)] = 100
     accompaniment: bool = True
+    style: Style = "folk"
     drums: bool = False
     phrase_length: Literal[PHRASE_LENGTHS] = 4  # type: ignore[valid-type]
     format: Literal["midi", "wav"] = "midi"
@@ -157,15 +164,16 @@ class EndRequest(BaseModel):
     phrase: list[EventModel]
 
 
-def train_model() -> MarkovModel:
-    # The final model learns from all non-test melodies
-    melodies = [m for m in load_corpus("development") if m.time_signature == (4, 4)]
-    return MarkovModel(MODEL_ORDER, metric=True, phrase_length=TRAINING_PHRASE_LENGTH).fit(melodies)
+def train(style: str) -> tuple[MarkovModel, Harmonizer]:
+    """The final model and harmonizer of a style learn from all its non-test melodies.
 
-
-def train_harmonizer() -> Harmonizer:
-    melodies = [m for m in load_corpus("development") if m.time_signature == (4, 4)]
-    return Harmonizer(note_weight=HARMONY_NOTE_WEIGHT, beat_weight=HARMONY_BEAT_WEIGHT).fit(melodies)
+    Both styles use the same settings: they were chosen with cross-validation on each corpus
+    (experiments/markov_order.py and harmonization.py with --style).
+    """
+    melodies = [m for m in load_corpus("development", style=style) if m.time_signature == (4, 4)]
+    model = MarkovModel(MODEL_ORDER, metric=True, phrase_length=TRAINING_PHRASE_LENGTH).fit(melodies)
+    harmonizer = Harmonizer(note_weight=HARMONY_NOTE_WEIGHT, beat_weight=HARMONY_BEAT_WEIGHT).fit(melodies)
+    return model, harmonizer
 
 
 def create_app(
@@ -174,12 +182,17 @@ def create_app(
     soundfont: Path = DEFAULT_SOUNDFONT,
     harmonizer: Harmonizer | None = None,
 ) -> FastAPI:
+    """A given model and harmonizer serve every style (for tests); otherwise each style trains its own."""
     sessions: dict[str, SessionLogger] = {}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        app.state.model = model or train_model()
-        app.state.harmonizer = harmonizer or train_harmonizer()
+        app.state.models, app.state.harmonizers = {}, {}
+        for style in STYLES:
+            if model and harmonizer:
+                app.state.models[style], app.state.harmonizers[style] = model, harmonizer
+            else:
+                app.state.models[style], app.state.harmonizers[style] = train(style)
         yield
         for log in sessions.values():
             log.end([])  # close files left open by clients that never ended their session
@@ -201,6 +214,7 @@ def create_app(
             max_candidates=MAX_CANDIDATES,
             scales=list(SCALES),
             phrase_lengths=list(PHRASE_LENGTHS),
+            styles=list(STYLES),
             # Both conditions use the same notes, so the comparison stays fair under any scale
             direct_options={
                 name: [EventModel.of(e) for e in DIRECT_OPTIONS if in_scale(e, scale)] for name, scale in SCALES.items()
@@ -220,7 +234,7 @@ def create_app(
             raise HTTPException(422, "The history must end on a bar line")
         history = [e.to_event() for e in request.history]
         rng = random.Random(request.seed)
-        bars = app.state.model.candidates(
+        bars = app.state.models[request.style].candidates(
             history,
             BAR_LENGTH,
             request.count,
@@ -229,12 +243,13 @@ def create_app(
             request.phrase_length,
             pool=POOL_FACTOR * request.count,
         )
-        previous = app.state.harmonizer.continue_chords([], history, BAR_LENGTH)
+        harmonizer = app.state.harmonizers[request.style]
+        previous = harmonizer.continue_chords([], history, BAR_LENGTH)
         bar_index = sum(e.duration for e in history) // BAR_LENGTH
         return CandidatesResponse(
             candidates=[[EventModel.of(e) for e in bar] for bar in bars],
             chords=[
-                [ChordModel.of(c) for c in app.state.harmonizer.continue_chords(previous, bar, BAR_LENGTH)]
+                [ChordModel.of(c) for c in harmonizer.continue_chords(previous, bar, BAR_LENGTH)]
                 for bar in bars
             ],
             drums=[
@@ -254,7 +269,9 @@ def create_app(
         """Chords for a whole phrase, the same ones its bars got when they were offered."""
         events = [e.to_event() for e in request.events]
         return HarmonizeResponse(
-            chords=[ChordModel.of(c) for c in app.state.harmonizer.continue_chords([], events, BAR_LENGTH)]
+            chords=[
+                ChordModel.of(c) for c in app.state.harmonizers[request.style].continue_chords([], events, BAR_LENGTH)
+            ]
         )
 
     @app.post("/export")
@@ -262,7 +279,7 @@ def create_app(
         """The phrase as a MIDI file or rendered audio, with the chords and drums it was heard with."""
         events = [e.to_event() for e in request.events]
         chords = (
-            [voicing(c) for c in app.state.harmonizer.continue_chords([], events, BAR_LENGTH)]
+            [voicing(c) for c in app.state.harmonizers[request.style].continue_chords([], events, BAR_LENGTH)]
             if request.accompaniment
             else []
         )

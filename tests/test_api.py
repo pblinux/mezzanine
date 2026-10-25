@@ -45,6 +45,7 @@ def test_config_lists_direct_options_per_scale(client):
     assert config["bar_length"] == BAR_LENGTH
     assert config["scales"] == ["any", "major", "pentatonic"]
     assert config["phrase_lengths"] == [4, 8]
+    assert config["styles"] == ["folk", "pop"]
     assert len(config["direct_options"]["any"]) == 9
     assert config["direct_options"]["any"][-1]["pitch"] is None
     # C D E G A C, plus the rest
@@ -82,6 +83,7 @@ def test_candidates_are_reproducible_with_a_seed(client):
         {"history": events((60, 0))},
         {"history": [], "scale": "lydian"},
         {"history": [], "phrase_length": 3},
+        {"history": [], "style": "jazz"},
     ],
 )
 def test_candidates_reject_invalid_requests(client, body):
@@ -218,3 +220,10 @@ def test_export_can_include_drums(client):
     midi = pretty_midi.PrettyMIDI(io.BytesIO(client.post("/export", json=body).content))
     melody, drums = midi.instruments
     assert drums.is_drum and drums.name == "Drums" and len(drums.notes) > 0
+
+
+def test_every_style_generates(client):
+    for style in ("folk", "pop"):
+        response = client.post("/candidates", json={"history": [], "count": 2, "style": style, "seed": 1})
+        assert response.status_code == 200 and response.json()["candidates"]
+        assert client.post("/harmonize", json={"events": events((60, 16)), "style": style}).status_code == 200

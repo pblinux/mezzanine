@@ -70,3 +70,11 @@ def test_harmony_voicing_puts_the_root_in_the_bass():
     pitches = voicing("G")
     assert pitches[0] % 12 == 7 and pitches[0] < min(pitches[1:])
     assert sorted(p % 12 for p in pitches[1:]) == [2, 7, 11]
+
+
+def test_bar_distance_can_ignore_octaves():
+    from mezzanine.generator.diversity import bar_distance
+
+    low, high = [Event(60, 8), Event(64, 8)], [Event(72, 8), Event(76, 8)]
+    assert bar_distance(low, high) == 0.5  # every step has a different pitch, same rhythm
+    assert bar_distance(low, high, pitch_classes=True) == 0

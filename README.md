@@ -91,19 +91,20 @@ Design constraints for the scanning interface:
   is needed. Symbolic data only, no raw audio.
 - **[GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)** — General MIDI SoundFont
   used for synthesis.
-- The evaluation pilot generates its own session data (times, chosen sequences), used for
+- Sessions log their own data (times, chosen sequences), used for
   analysis, not for training.
 
 ## Evaluation
 
-- **Pilot:** volunteers who simulate the movement restriction (switch only) build musical
-  phrases with 1-to-1 direct mapping (no AI) and with generated candidates (with AI).
-- **Metrics:** time to build a recognizable musical phrase; perceived authorship (short
-  survey); quality/coherence of generated sequences on a held-out test set.
-- **Contingency:** if the pilot can't be run, generation quality is evaluated objectively
-  against the held-out test set.
-- **Preliminary experiments:** Markov model order (1 vs. 2 vs. 3); candidates per round
-  (2 vs. 3 vs. 4); effect of scan speed on phrase-building time.
+The evaluation needs no participants; testing with real users is future work.
+
+- **Interaction efficiency (simulated user):** like the keystroke-savings evaluations of text
+  AAC systems, a simulated person builds real 8-bar phrases from held-out melodies with one
+  switch, following the app's scanning rules, with the AI (listening to the candidates and
+  picking the closest to the bar they have in mind) and with 1-to-1 direct mapping (one note
+  at a time). Measured: switch presses, time, and fidelity to the intended phrase; also the
+  number of candidates per round (2 vs. 3 vs. 4) and the scanning speed
+  (`experiments/simulated_user.py`).
 - **Model selection:** variants are compared with 5-fold cross-validation over the train and
   validation melodies; the test melodies are used once, at the end, to report the chosen model.
 - **Musical coherence of generated bars**, compared with held-out melodies: perplexity,
@@ -115,6 +116,10 @@ Design constraints for the scanning interface:
 - **Harmonization** against the chords annotated in the corpus: accuracy, consonance of
   on-beat melody notes and rate of chord changes, compared with simple rules
   (`experiments/harmonization.py`).
+- **Not measured here:** perceived authorship and real-world usability need people. A pilot
+  with users (comparing both conditions, with an authorship survey) is planned after this
+  project, together with a university accessibility program that has offered support. The
+  app already logs everything such a pilot needs (`pilot/sessions/`).
 
 ## Technology
 
@@ -186,5 +191,5 @@ mezzanine/
 ├── tests/               # automated tests
 ├── scripts/             # setup and utility scripts
 ├── experiments/         # preliminary experiments and corpus exploration
-└── pilot/               # pilot protocol, consent form, data analysis
+└── pilot/               # session logs (gitignored), for the future user pilot
 ```

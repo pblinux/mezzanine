@@ -48,14 +48,18 @@ principles, data and evaluation plan. This file only holds working instructions.
 
 ```bash
 .venv/bin/pip install -e '.[dev]'            # install the package, dependencies and test tools
-.venv/bin/python scripts/download_data.py    # fetch corpus + SoundFont
+.venv/bin/python scripts/download_data.py    # fetch corpora (Nottingham, POP909) + SoundFont
 .venv/bin/python scripts/play_note.py        # audio smoke test
 .venv/bin/python experiments/explore_corpus.py
+.venv/bin/python experiments/<name>.py [--style folk|pop] [--final]   # --final only once, at the end
 .venv/bin/uvicorn mezzanine.api.app:app --reload   # local API, docs at /docs
 .venv/bin/python -m pytest                   # tests (they don't need the downloaded corpus)
 cd web && pnpm dev                           # scanning interface on :3000 (needs the API)
+cd web && pnpm generate && pnpm preview      # production build, for demos
 cd web && pnpm typecheck
 ```
+
+The API trains a model and a harmonizer per style at startup (about 15 s).
 
 `web/` pins TypeScript 6: `vue-tsc` doesn't support TypeScript 7 yet.
 

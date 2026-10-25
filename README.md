@@ -49,6 +49,8 @@ Minimal input   →  Timed        →  Generative model     →  User        →
   corpus in this phase.
 - Output through a software synthesizer (no hardware dependency).
 - Session logging (selection times, chosen sequences) for evaluation.
+- Two styles: folk (Nottingham) and pop (POP909), each with its own generator and harmonizer
+  trained with the same settings, chosen with cross-validation on each corpus.
 - Optional scale constraint (major or pentatonic) applied to both conditions; the pentatonic
   scale has no clashing notes, a common choice in music therapy.
 - Phrase-aware generation: the model knows each bar's role in the phrase (last bar, end of the
@@ -90,9 +92,12 @@ Design constraints for the scanning interface:
 ## Data
 
 - **[Nottingham Dataset](https://github.com/jukedeck/nottingham-dataset)** — about 1,000 folk
-  melodies in MIDI, the starting corpus for the generative model. The
-  [Lakh MIDI Dataset](https://colinraffel.com/projects/lmd/) is the fallback if a larger corpus
-  is needed. Symbolic data only, no raw audio.
+  melodies in MIDI, with chord annotations: the folk style.
+- **[POP909](https://github.com/music-x-lab/POP909-Dataset)** (MIT) — 909 pop songs with a
+  separate melody track and beat, chord and key annotations (Wang et al., ISMIR 2020): the pop
+  style. Melodies are quantized with the annotated beats, kept where the meter is 4/4, split at
+  instrumental breaks, and transposed to C major or A minor; all segments of a song share its
+  train/validation/test split.
 - **[GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)** — General MIDI SoundFont
   used for synthesis.
 - Sessions log their own data (times, chosen sequences), used for
@@ -161,7 +166,7 @@ brew install fluid-synth
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 
-# Download the corpus and the SoundFont into data/
+# Download the corpora and the SoundFont into data/
 .venv/bin/python scripts/download_data.py
 
 # Audio check: play middle C for one second
@@ -178,6 +183,9 @@ python3 -m venv .venv
 
 # Scanning interface, with the API running (http://localhost:3000)
 cd web && pnpm install && pnpm dev
+
+# For a demo: a production build of the interface (faster and steadier than the dev server)
+cd web && pnpm generate && pnpm preview
 ```
 
 ## Repository structure

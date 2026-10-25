@@ -1,4 +1,4 @@
-import type { Condition, Scale } from './useApi'
+import type { Condition, Scale, Style } from './useApi'
 import type { Calibration } from '~/utils/calibration'
 
 export type Locale = 'en' | 'es'
@@ -15,6 +15,8 @@ export interface Settings {
   /** Full passes over a group's items before scanning returns to the groups. */
   itemLoops: number
   candidates: number
+  /** What the AI learned from; doesn't change the notes available. */
+  style: Style
   /** Notes both conditions may use. */
   scale: Scale
   /** Bars per phrase: the generator aims its cadence at the last one. */
@@ -41,6 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ignoreRepeatMs: 300,
   itemLoops: 2,
   candidates: 3,
+  style: 'folk',
   scale: 'any',
   phraseLength: 4,
   bpm: 100,

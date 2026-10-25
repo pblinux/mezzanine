@@ -6,12 +6,15 @@ export interface ApiConfig {
   min_candidates: number
   max_candidates: number
   scales: Scale[]
+  styles: Style[]
   phrase_lengths: number[]
   /** Direct-condition options for each scale. */
   direct_options: Record<Scale, NoteEvent[]>
 }
 
 export type Scale = 'any' | 'major' | 'pentatonic'
+/** The corpus the AI learned from: folk (Nottingham) or pop (POP909). */
+export type Style = 'folk' | 'pop'
 
 export type Condition = 'ai' | 'direct'
 export type RoundAction = 'select' | 'regenerate' | 'replay' | 'undo' | 'pause' | 'quit'
@@ -35,15 +38,21 @@ export function useApi() {
   return {
     soundfontUrl: `${base}/soundfont`,
     config: () => api<ApiConfig>('/config'),
-    candidates: (history: NoteEvent[], count: number, scale: Scale, phraseLength: number) =>
+    candidates: (history: NoteEvent[], options: { count: number, style: Style, scale: Scale, phraseLength: number }) =>
       api<{ candidates: NoteEvent[][], chords: Chord[][], drums: DrumHit[][] }>('/candidates', {
         method: 'POST',
-        body: { history, count, scale, phrase_length: phraseLength },
+        body: {
+          history,
+          count: options.count,
+          style: options.style,
+          scale: options.scale,
+          phrase_length: options.phraseLength,
+        },
       }),
     /** The phrase as a file to keep: MIDI, or audio rendered with the app's SoundFont. */
     exportPhrase: (
       events: NoteEvent[],
-      options: { bpm: number, accompaniment: boolean, drums: boolean, phraseLength: number },
+      options: { bpm: number, style: Style, accompaniment: boolean, drums: boolean, phraseLength: number },
       format: 'midi' | 'wav',
     ) =>
       api<Blob>('/export', {
@@ -51,6 +60,7 @@ export function useApi() {
         body: {
           events,
           bpm: options.bpm,
+          style: options.style,
           accompaniment: options.accompaniment,
           drums: options.drums,
           phrase_length: options.phraseLength,
@@ -63,8 +73,8 @@ export function useApi() {
       api<{ hits: DrumHit[] }>('/drums', { method: 'POST', body: { events, phrase_length: phraseLength } })
         .then(r => r.hits),
     /** Chords for a whole phrase, one per complete half-bar. */
-    harmonize: (events: NoteEvent[]) =>
-      api<{ chords: Chord[] }>('/harmonize', { method: 'POST', body: { events } }).then(r => r.chords),
+    harmonize: (events: NoteEvent[], style: Style) =>
+      api<{ chords: Chord[] }>('/harmonize', { method: 'POST', body: { events, style } }).then(r => r.chords),
     startSession: (participant: string, condition: Condition, config: Record<string, unknown>) =>
       api<{ session_id: string }>('/sessions', { method: 'POST', body: { participant, condition, config } })
         .then(r => r.session_id),

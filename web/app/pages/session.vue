@@ -88,12 +88,8 @@ function log(action: RoundAction, selected: number | null = null, pressLatency: 
 
 async function loadOptions() {
   if (isAi) {
-    const response = await api.candidates(
-      phrase.value,
-      settings.value.candidates,
-      settings.value.scale,
-      settings.value.phraseLength,
-    )
+    const { candidates: count, style, scale, phraseLength } = settings.value
+    const response = await api.candidates(phrase.value, { count, style, scale, phraseLength })
     options.value = response.candidates
     optionChords.value = response.chords
     optionDrums.value = response.drums
@@ -108,8 +104,8 @@ const downloadStatus = ref('')
 async function download(format: 'midi' | 'wav') {
   downloadStatus.value = t('session.preparing')
   try {
-    const { bpm, accompaniment, drums, phraseLength } = settings.value
-    const file = await api.exportPhrase(phrase.value, { bpm, accompaniment, drums, phraseLength }, format)
+    const { bpm, style, accompaniment, drums, phraseLength } = settings.value
+    const file = await api.exportPhrase(phrase.value, { bpm, style, accompaniment, drums, phraseLength }, format)
     const link = document.createElement('a')
     link.href = URL.createObjectURL(file)
     link.download = `mezzanine-phrase.${format === 'midi' ? 'mid' : 'wav'}`
@@ -127,7 +123,7 @@ async function playPhrase() {
   const { accompaniment, drums, phraseLength } = settings.value
   // Without the API the phrase still plays, just without accompaniment
   const [chords, hits] = await Promise.all([
-    accompaniment ? api.harmonize(phrase.value).catch(() => [] as Chord[]) : [],
+    accompaniment ? api.harmonize(phrase.value, settings.value.style).catch(() => [] as Chord[]) : [],
     drums ? api.drums(phrase.value, phraseLength).catch(() => [] as DrumHit[]) : [],
   ])
   await audio.play(phrase.value, secondsPerStep, { chords, stepsPerChord: halfBar, drums: hits })

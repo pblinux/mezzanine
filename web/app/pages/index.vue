@@ -160,6 +160,16 @@ watch(() => settings.value.locale, save)
           </select>
         </label>
         <label>
+          {{ t('setup.style') }}
+          <select v-model="settings.style" aria-describedby="style-help">
+            <option value="folk">{{ t('setup.styleFolk') }}</option>
+            <option value="pop">{{ t('setup.stylePop') }}</option>
+          </select>
+        </label>
+        <p id="style-help" class="help">
+          {{ t('setup.styleHelp') }}
+        </p>
+        <label>
           {{ t('setup.notes') }}
           <select v-model="settings.scale" aria-describedby="scale-help">
             <option value="any">{{ t('setup.scaleAny') }}</option>

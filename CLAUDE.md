@@ -48,7 +48,7 @@ principles, data and evaluation plan. This file only holds working instructions.
 
 ```bash
 .venv/bin/pip install -e '.[dev]'            # install the package, dependencies and test tools
-.venv/bin/python scripts/download_data.py    # fetch corpora (Nottingham, POP909) + SoundFont
+.venv/bin/python scripts/download_data.py    # fetch corpora (Nottingham, POP909) + SoundFont + face model
 .venv/bin/python scripts/play_note.py        # audio smoke test
 .venv/bin/python experiments/explore_corpus.py
 .venv/bin/python experiments/<name>.py [--style folk|pop] [--final]   # --final only once, at the end
@@ -60,7 +60,7 @@ cd web && pnpm test                          # frontend unit tests (Vitest)
 cd web && pnpm typecheck
 ```
 
-The API trains a model and a harmonizer per style at startup (about 15 s).
+The API trains a model and a harmonizer per style at startup (about 15 s). The Bach chorales come from the music21 package; they are parsed once and cached in `data/cache`.
 
 `web/` pins TypeScript 6: `vue-tsc` doesn't support TypeScript 7 yet.
 

@@ -50,8 +50,9 @@ Minimal input   →  Timed        →  Generative model     →  User        →
   corpus in this phase.
 - Output through a software synthesizer (no hardware dependency).
 - Session logging (selection times, chosen sequences) for evaluation.
-- Two styles: folk (Nottingham) and pop (POP909), each with its own generator and harmonizer
-  trained with the same settings, chosen with cross-validation on each corpus.
+- Three styles: folk (Nottingham), pop (POP909) and classical (Bach chorales), each with its own
+  generator and harmonizer. The generator uses the same settings in every style, the ones that
+  gave the best generated music on each corpus; the harmonizer's weights were chosen per style.
 - Optional scale constraint (major or pentatonic) applied to both conditions; the pentatonic
   scale has no clashing notes, a common choice in music therapy.
 - Phrase-aware generation: the model knows each bar's role in the phrase (last bar, end of the
@@ -105,6 +106,12 @@ Design constraints for the scanning interface:
   style. Melodies are quantized with the annotated beats, kept where the meter is 4/4, split at
   instrumental breaks, and transposed to C major or A minor; all segments of a song share its
   train/validation/test split.
+- **Bach chorales** — the four-part chorales of the [music21](https://www.music21.org) corpus
+  (Bach's music is in the public domain; the MusicXML edition by Margaret Greentree is
+  distributed with music21 by her permission, so it is read from the installed corpus and not
+  redistributed here): the classical style. The melody is the soprano and the chords come from
+  all four voices. Bach harmonized many tunes more than once, so chorales with the same soprano
+  contour share a split.
 - **[GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)** — General MIDI SoundFont
   used for synthesis.
 - Sessions log their own data (times, chosen sequences), used for
@@ -124,9 +131,10 @@ The evaluation needs no participants; testing with real users is future work.
 - **Model selection:** variants are compared with 5-fold cross-validation over the train and
   validation melodies; the test melodies are used once, at the end, to report the chosen model.
 - **Smoothing and sampling:** Witten-Bell vs. interpolated Kneser-Ney (perplexity), and
-  generating from the counts of the longest context seen vs. from smoothed probabilities
-  (`experiments/sampling.py`). Neither change improved on the app's model, which keeps
-  Witten-Bell and backoff sampling.
+  generating from the counts of the longest context seen vs. from smoothed probabilities, with
+  a check of how much generated music is copied verbatim from the training melodies
+  (`experiments/sampling.py`). Kneser-Ney predicts the small chorale corpus better, but no
+  change made better generated music, so every style keeps Witten-Bell and backoff sampling.
 - **Musical coherence of generated bars**, compared with held-out melodies: perplexity,
   rhythm (onsets on weak sixteenths), share of notes in key, stable tones on strong beats,
   stepwise motion vs. leaps, and pitch-class distribution overlap

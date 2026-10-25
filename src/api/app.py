@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from mezzanine.audio.export import midi_bytes, phrase_to_midi, wav_bytes
 from mezzanine.audio.synth import DEFAULT_SOUNDFONT
 from mezzanine.generator.corpus import STEPS_PER_BEAT, Event, load_corpus
+from mezzanine.generator.drums import drum_bar, drum_phrase
 from mezzanine.generator.harmony import Harmonizer, voicing
 from mezzanine.generator.markov import MarkovModel
 from mezzanine.generator.scales import SCALES, in_scale
@@ -90,9 +91,25 @@ class ChordModel(BaseModel):
         return cls(name=name, pitches=voicing(name))
 
 
+class DrumHitModel(BaseModel):
+    step: int = Field(description="Grid steps from the start of the bar (or of the phrase)")
+    key: int = Field(description="General MIDI percussion key")
+    velocity: int
+
+
 class CandidatesResponse(BaseModel):
     candidates: list[list[EventModel]]
     chords: list[list[ChordModel]] = Field(description="Accompaniment of each candidate, one chord per half-bar")
+    drums: list[list[DrumHitModel]] = Field(description="Drums of each candidate, steps from the start of its bar")
+
+
+class DrumsRequest(BaseModel):
+    events: list[EventModel]
+    phrase_length: Literal[PHRASE_LENGTHS] = 4  # type: ignore[valid-type]
+
+
+class DrumsResponse(BaseModel):
+    hits: list[DrumHitModel] = Field(description="Drums of every complete bar, steps from the start of the phrase")
 
 
 class HarmonizeRequest(BaseModel):
@@ -103,6 +120,8 @@ class ExportRequest(BaseModel):
     events: list[EventModel] = Field(min_length=1, max_length=2000)
     bpm: Annotated[float, Field(ge=40, le=200)] = 100
     accompaniment: bool = True
+    drums: bool = False
+    phrase_length: Literal[PHRASE_LENGTHS] = 4  # type: ignore[valid-type]
     format: Literal["midi", "wav"] = "midi"
 
 
@@ -211,13 +230,24 @@ def create_app(
             pool=POOL_FACTOR * request.count,
         )
         previous = app.state.harmonizer.continue_chords([], history, BAR_LENGTH)
+        bar_index = sum(e.duration for e in history) // BAR_LENGTH
         return CandidatesResponse(
             candidates=[[EventModel.of(e) for e in bar] for bar in bars],
             chords=[
                 [ChordModel.of(c) for c in app.state.harmonizer.continue_chords(previous, bar, BAR_LENGTH)]
                 for bar in bars
             ],
+            drums=[
+                [DrumHitModel(**vars(h)) for h in drum_bar(bar, bar_index, request.phrase_length, BAR_LENGTH)]
+                for bar in bars
+            ],
         )
+
+    @app.post("/drums")
+    def drums(request: DrumsRequest) -> DrumsResponse:
+        """Drums for a whole phrase, the same ones its bars got when they were offered."""
+        events = [e.to_event() for e in request.events]
+        return DrumsResponse(hits=[DrumHitModel(**vars(h)) for h in drum_phrase(events, request.phrase_length, BAR_LENGTH)])
 
     @app.post("/harmonize")
     def harmonize(request: HarmonizeRequest) -> HarmonizeResponse:
@@ -229,14 +259,15 @@ def create_app(
 
     @app.post("/export")
     def export(request: ExportRequest) -> Response:
-        """The phrase as a MIDI file or rendered audio, with the chords it was heard with."""
+        """The phrase as a MIDI file or rendered audio, with the chords and drums it was heard with."""
         events = [e.to_event() for e in request.events]
         chords = (
             [voicing(c) for c in app.state.harmonizer.continue_chords([], events, BAR_LENGTH)]
             if request.accompaniment
             else []
         )
-        midi = phrase_to_midi(events, chords, request.bpm, STEPS_PER_BEAT, BAR_LENGTH // 2)
+        drums = drum_phrase(events, request.phrase_length, BAR_LENGTH) if request.drums else []
+        midi = phrase_to_midi(events, chords, request.bpm, STEPS_PER_BEAT, BAR_LENGTH // 2, drums)
         if request.format == "midi":
             content, media_type, extension = midi_bytes(midi), "audio/midi", "mid"
         else:

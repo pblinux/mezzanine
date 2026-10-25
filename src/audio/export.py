@@ -10,6 +10,7 @@ import pretty_midi
 
 from mezzanine.audio.synth import DEFAULT_SOUNDFONT
 from mezzanine.generator.corpus import Event
+from mezzanine.generator.drums import DrumHit
 
 # Same instruments as the web interface
 MELODY_PROGRAM = 0  # Acoustic Grand Piano
@@ -25,8 +26,10 @@ def phrase_to_midi(
     bpm: float,
     steps_per_beat: int,
     steps_per_chord: int,
+    drums: Sequence[DrumHit] = (),
 ) -> pretty_midi.PrettyMIDI:
-    """A melody track and, if there are chords (MIDI pitches, one chord per steps_per_chord), a chord track."""
+    """A melody track, plus a chord track if there are chords (MIDI pitches, one chord per
+    steps_per_chord) and a percussion track if there are drum hits (steps from the start)."""
     seconds_per_step = 60 / bpm / steps_per_beat
     midi = pretty_midi.PrettyMIDI(initial_tempo=bpm)
     midi.time_signature_changes.append(pretty_midi.TimeSignature(4, 4, 0))
@@ -46,6 +49,14 @@ def phrase_to_midi(
             start, end = i * steps_per_chord * seconds_per_step, (i + 1) * steps_per_chord * seconds_per_step
             accompaniment.notes += [pretty_midi.Note(CHORD_VELOCITY, p, start, end) for p in pitches]
         midi.instruments.append(accompaniment)
+
+    if drums:
+        percussion = pretty_midi.Instrument(0, is_drum=True, name="Drums")
+        percussion.notes += [
+            pretty_midi.Note(hit.velocity, hit.key, hit.step * seconds_per_step, (hit.step + 1) * seconds_per_step)
+            for hit in drums
+        ]
+        midi.instruments.append(percussion)
     return midi
 
 

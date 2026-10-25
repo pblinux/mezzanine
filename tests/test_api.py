@@ -198,3 +198,23 @@ def test_export_wav_renders_audio(tmp_path):
         samples = np.frombuffer(file.readframes(file.getnframes()), dtype="<i2")
     assert seconds >= 4.0  # two bars at 120 bpm, plus the release tail
     assert np.abs(samples).max() > 1000  # not silent
+
+
+def test_candidates_and_phrase_get_the_same_drums(client):
+    history = events((60, 16), (62, 16), (64, 16))  # three bars: the next one closes a 4-bar phrase
+    offered = client.post("/candidates", json={"history": history, "count": 2, "seed": 3, "phrase_length": 4}).json()
+    assert len(offered["drums"]) == len(offered["candidates"])
+    fill = [h for h in offered["drums"][0] if h["step"] >= 12]
+    assert len(fill) == 4  # the bar closing the phrase ends with a fill
+    phrase = history + offered["candidates"][0]
+    hits = client.post("/drums", json={"events": phrase, "phrase_length": 4}).json()["hits"]
+    assert [h for h in hits if h["step"] >= 48] == [{**h, "step": h["step"] + 48} for h in offered["drums"][0]]
+
+
+def test_export_can_include_drums(client):
+    import pretty_midi
+
+    body = {"events": events((60, 16), (64, 16)), "drums": True, "accompaniment": False}
+    midi = pretty_midi.PrettyMIDI(io.BytesIO(client.post("/export", json=body).content))
+    melody, drums = midi.instruments
+    assert drums.is_drum and drums.name == "Drums" and len(drums.notes) > 0

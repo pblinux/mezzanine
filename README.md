@@ -56,6 +56,10 @@ Minimal input   →  Timed        →  Generative model     →  User        →
   with a cadence on the length chosen in the setup (4 or 8 bars).
 - Diverse options: the generator samples twice as many bars as it offers and keeps the most
   different ones, so a round never wastes the person's time on near-identical options.
+- Drums (optional, off by default): a 4/4 groove shaped by rules that react to the music,
+  thinner when the melody is busy, a fill where the phrase closes and a crash where the next
+  one starts. They play under each option and the phrase, never as a free-running loop, so the
+  scanning speed stays the person's own.
 - Take the music home: at the end of a session the phrase can be downloaded as MIDI (melody and
   chord tracks) or as audio rendered with the same SoundFont.
 - Harmonic accompaniment (optional): chords under the melody, one per half-bar, from a hidden

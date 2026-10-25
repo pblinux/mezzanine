@@ -49,7 +49,7 @@ def main() -> None:
     lines = [
         "# Final evaluation on the test split",
         "",
-        f"Run on {date.today().isoformat()} at commit `{commit}`, with `python experiments/run_final.py`.",
+        f"Run on {date.today().isoformat()} at commit `{commit}`, with `python experiments/run_final.py {' '.join(sys.argv[1:])}`.".replace(" `.", "`."),
         "The model was frozen before this run; the test melodies were not used for any decision.",
         "",
     ]

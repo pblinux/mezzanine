@@ -43,7 +43,8 @@ Minimal input   →  Timed        →  Generative model     →  User        →
 ## Scope
 
 **In scope (MVP):**
-- Input through a simulated switch (keyboard/click), not a camera.
+- Input through a simulated switch (keyboard/click), or optionally a facial gesture read by the
+  camera (see below).
 - Low-risk generative core: an existing symbolic model, or a Markov chain trained on a public
   MIDI corpus. No deep model is trained from scratch, and no personalization with a custom
   corpus in this phase.
@@ -58,6 +59,13 @@ Minimal input   →  Timed        →  Generative model     →  User        →
   with a cadence on the length chosen in the setup (4 or 8 bars).
 - Diverse options: the generator samples twice as many bars as it offers and keeps the most
   different ones, so a round never wastes the person's time on near-identical options.
+- Camera switch (optional, off by default): a held facial gesture (open the mouth, raise the
+  eyebrows, smile or close both eyes) works as the switch, read in the browser with MediaPipe's
+  face landmarker; the video never leaves the computer. The gesture must be held (400 ms by
+  default, longer than a natural blink) and the face must relax before the next press, so
+  twitches and blinks don't count. A short calibration sets the threshold halfway between the
+  relaxed face and the gesture, per participant. Keyboard and clicks keep working, and each
+  press is logged with what made it.
 - Drums (optional, off by default): a 4/4 groove shaped by rules that react to the music,
   thinner when the melody is busy, a fill where the phrase closes and a crash where the next
   one starts. They play under each option and the phrase, never as a free-running loop, so the
@@ -70,7 +78,6 @@ Minimal input   →  Timed        →  Generative model     →  User        →
 - Accessible design principles applied to the scanning interface.
 
 **Future work:**
-- Camera input / gesture recognition (MediaPipe).
 - Personalizing the model with the user's own corpus.
 - Integration with musical hardware (EP-40, EP-136).
 - Real-world validation with a disability organization.
@@ -189,7 +196,7 @@ python3 -m venv .venv
 cd web && pnpm install && pnpm dev
 
 # For a demo: a production build of the interface (faster and steadier than the dev server)
-cd web && pnpm generate && pnpm preview
+cd web && pnpm build && pnpm preview
 ```
 
 ## Repository structure

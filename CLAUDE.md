@@ -18,7 +18,7 @@ principles, data and evaluation plan. This file only holds working instructions.
 
 - The scope in `README.md` was cut down on purpose to be feasible in the available time. Do not
   reopen it without discussing first.
-- Do not build anything listed under "Future work" (camera input, custom corpus, hardware
+- Do not build anything listed under "Future work" (custom corpus, hardware
   integration, visual layer) unless explicitly decided otherwise. Hardware is never a dependency
   of the core.
 - No deep model trained from scratch: the generative core is a Markov chain on the public corpus
@@ -55,7 +55,8 @@ principles, data and evaluation plan. This file only holds working instructions.
 .venv/bin/uvicorn mezzanine.api.app:app --reload   # local API, docs at /docs
 .venv/bin/python -m pytest                   # tests (they don't need the downloaded corpus)
 cd web && pnpm dev                           # scanning interface on :3000 (needs the API)
-cd web && pnpm generate && pnpm preview      # production build, for demos
+cd web && pnpm build && pnpm preview         # production build, for demos
+cd web && pnpm test                          # frontend unit tests (Vitest)
 cd web && pnpm typecheck
 ```
 

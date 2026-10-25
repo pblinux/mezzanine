@@ -22,7 +22,7 @@ STEPS_PER_BEAT = 4  # sixteenth-note grid, with the quarter note as the beat
 TEST_FRACTION = 0.15
 VALIDATION_FRACTION = 0.15
 SPLITS = ("train", "validation", "test", "development", "all")
-STYLES = ("folk", "pop")  # Nottingham, POP909
+STYLES = ("folk", "pop", "chorale")  # Nottingham, POP909, Bach chorales
 
 
 @dataclass(frozen=True)
@@ -110,6 +110,10 @@ def load_corpus(split: str = "train", melody_dir: Path = MELODY_DIR, style: str 
 
         songs = sorted(d for d in POP909_DIR.iterdir() if d.is_dir() and in_split(f"pop909-{d.name}", split))
         return [melody for song in songs for melody in load_song(song)]
+    if style == "chorale":
+        from mezzanine.generator.chorales import load_chorales
+
+        return [m for m in load_chorales() if in_split(m.name, split)]
     if style != "folk":
         raise ValueError(f"Unknown style: {style}")
     return [load_melody(p) for p in sorted(melody_dir.glob("*.mid")) if in_split(p.stem, split)]

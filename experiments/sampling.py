@@ -1,12 +1,13 @@
-"""Sampling: generate from the counts of the longest context seen, or from smoothed probabilities?
+"""Generation settings: how the model samples, with which smoothing and context.
 
 The app's model draws each event from the counts of the longest context it has seen ("backoff").
 Drawing from the smoothed distribution instead also gives a chance to events never seen in that
-context. This compares both, with Witten-Bell and Kneser-Ney smoothing, on generated phrases:
-rhythm (bar_rhythm.py), harmonic coherence (harmonic_coherence.py) and diversity of the options
-in a round (candidate_diversity.py), against unseen real melodies.
+context. This compares both, with Witten-Bell and Kneser-Ney smoothing and several orders, on
+generated phrases: rhythm (bar_rhythm.py), harmonic coherence (harmonic_coherence.py), diversity
+of the options in a round (candidate_diversity.py), and copying: the share of generated pairs of
+consecutive bars found verbatim in the training melodies (high = memorizing, not generating).
 
-Usage: python experiments/sampling.py [bars] [--final] [--style folk|pop]
+Usage: python experiments/sampling.py [bars] [--final] [--style folk|pop|chorale]
 """
 
 import itertools
@@ -22,10 +23,26 @@ from mezzanine.generator.diversity import bar_distance
 from mezzanine.generator.markov import MarkovModel
 
 VARIANTS = [
-    ("backoff (app)", dict(smoothing="witten-bell", sampling="backoff")),
-    ("smoothed, Witten-Bell", dict(smoothing="witten-bell", sampling="smoothed")),
-    ("smoothed, Kneser-Ney", dict(smoothing="kneser-ney", sampling="smoothed")),
+    ("1 phrase, backoff (app)", dict(order=1, metric=True, phrase_length=8)),
+    ("1 phrase, smoothed WB", dict(order=1, metric=True, phrase_length=8, sampling="smoothed")),
+    ("1 phrase, smoothed KN", dict(order=1, metric=True, phrase_length=8, smoothing="kneser-ney", sampling="smoothed")),
+    ("1, backoff", dict(order=1, metric=True)),
+    ("2, backoff", dict(order=2, metric=True)),
+    ("2, smoothed KN", dict(order=2, metric=True, smoothing="kneser-ney", sampling="smoothed")),
+    ("3, smoothed KN", dict(order=3, metric=True, smoothing="kneser-ney", sampling="smoothed")),
 ]
+
+
+def copied_bar_pairs(phrases: list[list[list]], training) -> float:
+    """Share of consecutive generated bar pairs that appear verbatim in the training melodies."""
+    from phrase_cadence import real_phrases
+
+    seen = set()
+    for phrase in real_phrases(training):
+        for a, b in zip(phrase, phrase[1:]):
+            seen.add((tuple(a), tuple(b)))
+    pairs = [(tuple(a), tuple(b)) for phrase in phrases for a, b in zip(phrase, phrase[1:])]
+    return sum(p in seen for p in pairs) / len(pairs)
 
 
 def option_diversity(model: MarkovModel, phrases, rounds: int) -> tuple[float, float]:
@@ -50,21 +67,22 @@ def main() -> None:
     phrases = real_phrases(evaluate)
 
     names = list(coherence(real, reference))
-    print(f"{style}: {count} generated bars per variant, order 1 metric + phrase model")
+    print(f"{style}: {count} generated bars per variant (all metric: position in the bar)")
     header = f"{'variant':>24}  {'weak 16ths':>10}  " + "  ".join(f"{n:>13}" for n in names)
-    print(header + f"  {'min option dist':>15}  {'near dup':>8}")
+    print(header + f"  {'min option dist':>15}  {'near dup':>8}  {'copied':>7}")
     rate = weak_onset_rates(real)[0]
     values = coherence(real, reference)
     print(f"{'real':>24}  {rate:>10.1%}  " + "  ".join(f"{values[n]:>13.1%}" for n in names))
     for label, settings in VARIANTS:
-        model = MarkovModel(1, metric=True, phrase_length=8, **settings).fit(fit)
+        model = MarkovModel(**settings).fit(fit)
         bars = generated_bars(model, count, random.Random(0))
         values = coherence(bars, reference)
         distance, near = option_diversity(model, phrases, 200)
+        copied = copied_bar_pairs([bars[i : i + 4] for i in range(0, len(bars), 4)], fit)
         print(
             f"{label:>24}  {weak_onset_rates(bars)[0]:>10.1%}  "
             + "  ".join(f"{values[n]:>13.1%}" for n in names)
-            + f"  {distance:>15.2f}  {near:>8.1%}"
+            + f"  {distance:>15.2f}  {near:>8.1%}  {copied:>7.1%}"
         )
 
 

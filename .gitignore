@@ -9,8 +9,9 @@ __pycache__/
 data/corpus/*
 !data/corpus/.gitkeep
 
-# Downloaded models (scripts/download_data.py)
+# Downloaded models (scripts/download_data.py) and parsed-corpus caches
 data/models/
+data/cache/
 
 # SoundFonts and generated audio
 *.sf2

@@ -35,10 +35,14 @@ PHRASE_LENGTHS = (4, 8)
 # Sample twice as many bars as needed and offer the most different ones: removes near-duplicate
 # options without changing the music's style (experiments/candidate_diversity.py)
 POOL_FACTOR = 2
-# Accompaniment: HMM harmonizer chosen with cross-validation (experiments/harmonization.py); chords
-# are picked left to right, so the chords of bars already chosen never change.
-HARMONY_NOTE_WEIGHT = 4
-HARMONY_BEAT_WEIGHT = 2
+# Accompaniment: HMM harmonizer chosen with cross-validation on each style's corpus
+# (experiments/harmonization.py --style); chords are picked left to right, so the chords of bars
+# already chosen never change. Bach's richer harmony is followed better weighing notes less.
+HARMONY = {
+    "folk": {"note_weight": 4, "beat_weight": 2},
+    "pop": {"note_weight": 4, "beat_weight": 2},
+    "chorale": {"note_weight": 2, "beat_weight": 2},
+}
 MIN_CANDIDATES, MAX_CANDIDATES = 2, 4
 
 # Direct mapping condition (no AI): one note of the C major scale, or a rest, per selection
@@ -170,12 +174,13 @@ class EndRequest(BaseModel):
 def train(style: str) -> tuple[MarkovModel, Harmonizer]:
     """The final model and harmonizer of a style learn from all its non-test melodies.
 
-    Both styles use the same settings: they were chosen with cross-validation on each corpus
-    (experiments/markov_order.py and harmonization.py with --style).
+    Every style's generator uses the same settings, which gave the best generated music on each
+    corpus (experiments/markov_order.py and sampling.py with --style); the harmonizer's settings
+    were chosen per style (see HARMONY).
     """
     melodies = [m for m in load_corpus("development", style=style) if m.time_signature == (4, 4)]
     model = MarkovModel(MODEL_ORDER, metric=True, phrase_length=TRAINING_PHRASE_LENGTH).fit(melodies)
-    harmonizer = Harmonizer(note_weight=HARMONY_NOTE_WEIGHT, beat_weight=HARMONY_BEAT_WEIGHT).fit(melodies)
+    harmonizer = Harmonizer(**HARMONY[style]).fit(melodies)
     return model, harmonizer
 
 
@@ -314,7 +319,7 @@ def create_app(
             "metric": True,
             "training_phrase_length": TRAINING_PHRASE_LENGTH,
             "candidate_pool_factor": POOL_FACTOR,
-            "harmony": {"note_weight": HARMONY_NOTE_WEIGHT, "beat_weight": HARMONY_BEAT_WEIGHT},
+            "harmony": HARMONY,
         }
         sessions[session_id] = SessionLogger(
             request.participant, request.condition, config, sessions_dir, session_id

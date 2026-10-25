@@ -4,7 +4,10 @@ The test melodies are used only here, after the model was frozen (all choices we
 cross-validation and validation). The report is written to experiments/results/final.md with the
 commit it was run on, so the numbers in the thesis can be traced back to the exact code.
 
-Usage: python experiments/run_final.py
+A style added later gets its own run (and report) on its own test split, without looking at the
+other styles' test melodies again.
+
+Usage: python experiments/run_final.py [style ...]   (default: every style)
 """
 
 import subprocess
@@ -12,6 +15,8 @@ import sys
 import time
 from datetime import date
 from pathlib import Path
+
+from mezzanine.generator.corpus import STYLES
 
 HERE = Path(__file__).resolve().parent
 EXPERIMENTS = [
@@ -23,7 +28,6 @@ EXPERIMENTS = [
     "harmonization.py",
     "simulated_user.py",
 ]
-STYLES = ["folk", "pop"]
 
 
 def run(script: str, style: str) -> str:
@@ -35,6 +39,9 @@ def run(script: str, style: str) -> str:
 
 
 def main() -> None:
+    styles = sys.argv[1:] or list(STYLES)
+    if unknown := set(styles) - set(STYLES):
+        raise SystemExit(f"Unknown style(s): {', '.join(unknown)}")
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=HERE).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain", "--", "../src", "."], capture_output=True, text=True, cwd=HERE).stdout.strip()
     if dirty:
@@ -46,15 +53,16 @@ def main() -> None:
         "The model was frozen before this run; the test melodies were not used for any decision.",
         "",
     ]
-    for style in STYLES:
+    for style in styles:
         lines += [f"## {style.capitalize()}", ""]
         for script in EXPERIMENTS:
             started = time.perf_counter()
             output = run(script, style)
             print(f"{style} {script}: {time.perf_counter() - started:.0f} s", flush=True)
             lines += [f"### `{script}`", "", "```", output, "```", ""]
-    (HERE / "results" / "final.md").write_text("\n".join(lines))
-    print(f"Wrote {HERE / 'results' / 'final.md'}")
+    report = HERE / "results" / ("final.md" if styles == list(STYLES) else f"final-{'-'.join(styles)}.md")
+    report.write_text("\n".join(lines))
+    print(f"Wrote {report}")
 
 
 if __name__ == "__main__":

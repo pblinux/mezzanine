@@ -16,3 +16,7 @@ def test_development_is_train_plus_validation_and_never_test():
     for name in NAMES:
         assert in_split(name, "development") == (in_split(name, "train") or in_split(name, "validation"))
         assert not (in_split(name, "development") and in_split(name, "test"))
+
+
+def test_harmonizations_of_one_chorale_tune_share_its_split():
+    assert {split_of(f"chorale-abc123#bwv{i}") for i in range(10)} == {split_of("chorale-abc123")}

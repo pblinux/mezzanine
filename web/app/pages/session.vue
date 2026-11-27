@@ -3,7 +3,8 @@
 import type { RoundAction } from '~/composables/useApi'
 import type { ScanGroup, ScanItem } from '~/composables/useScanner'
 import { stepSeconds, totalSteps, type Chord, type DrumHit, type NoteEvent } from '~/utils/music'
-import { GestureTrigger } from '~/utils/gesture'
+import { GestureTrigger, releaseLevel } from '~/utils/gesture'
+import type { GestureState } from '~/components/GestureMonitor.vue'
 import { Stopwatch } from '~/utils/stopwatch'
 
 const { t } = useI18n()
@@ -261,13 +262,34 @@ const cameraCalibration = settings.value.cameraCalibration
 const cameraActive = settings.value.cameraEnabled && !!cameraCalibration
 let stopListening = () => {}
 
-function startCamera() {
-  const trigger = new GestureTrigger(cameraCalibration!.threshold, settings.value.cameraHoldMs)
+// Above a relaxed face, so the trigger always re-arms (see releaseLevel)
+const cameraRelease = cameraCalibration ? releaseLevel(cameraCalibration) : 0
+const gestureState = ref<GestureState>('loading')
+const holdProgress = ref(0)
+const cameraStream = shallowRef<MediaStream | null>(null)
+const DETECTED_MS = 800 // how long "detected" stays shown after a press
+let detectedUntil = 0
+
+async function startCamera() {
+  const trigger = new GestureTrigger(cameraCalibration!.threshold, settings.value.cameraHoldMs, cameraRelease)
   stopListening = camera.listen((score, time) => {
-    if (score === null) trigger.reset() // the face left the camera
-    else if (trigger.update(score, time) && !finished.value) scanner.press('camera')
+    if (score === null) {
+      trigger.reset() // the face left the camera
+      gestureState.value = 'no-face'
+      holdProgress.value = 0
+      return
+    }
+    if (trigger.update(score, time) && !finished.value) {
+      scanner.press('camera')
+      detectedUntil = time + DETECTED_MS
+    }
+    holdProgress.value = trigger.holdProgress(time)
+    gestureState.value = time < detectedUntil
+      ? 'detected'
+      : !trigger.isArmed ? 'relax' : holdProgress.value > 0 ? 'holding' : 'ready'
   })
-  camera.start()
+  await camera.start()
+  cameraStream.value = camera.currentStream()
 }
 
 function stopCamera() {
@@ -306,7 +328,7 @@ function isHighlighted(id: string) {
       <span v-if="midiStatusText && !finished" class="camera-status" :class="{ warning: midi.status.value !== 'ready' }" role="status">
         {{ midiStatusText }}
       </span>
-      <span v-if="cameraActive && !finished" class="camera-status" :class="{ warning: camera.status.value !== 'ready' }" role="status">
+      <span v-if="cameraActive && !finished && camera.status.value === 'error'" class="camera-status warning" role="alert">
         {{ cameraStatusText }}
       </span>
     </header>
@@ -318,8 +340,21 @@ function isHighlighted(id: string) {
       </NuxtLink>
     </div>
 
-    <div v-if="config" class="phrase-area">
-      <PhraseView :events="phrase" :bar-length="config.bar_length" :phrase-length="settings.phraseLength" />
+    <div v-if="config" class="phrase-row">
+      <div class="phrase-area">
+        <PhraseView :events="phrase" :bar-length="config.bar_length" :phrase-length="settings.phraseLength" />
+      </div>
+      <GestureMonitor
+        v-if="cameraActive && !finished && camera.status.value !== 'error'"
+        :stream="cameraStream"
+        :show-video="settings.cameraPreview"
+        :gesture-name="t(`gestures.${settings.cameraGesture}`)"
+        :score="camera.score.value"
+        :threshold="cameraCalibration!.threshold"
+        :release="cameraRelease"
+        :state="camera.status.value === 'loading' ? 'loading' : gestureState"
+        :progress="holdProgress"
+      />
     </div>
 
     <template v-if="!finished && !startError">
@@ -438,6 +473,15 @@ function isHighlighted(id: string) {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+}
+.phrase-row {
+  display: flex;
+  gap: 1rem;
+  align-items: start;
+  flex-wrap: wrap;
+}
+.phrase-row .phrase-area {
+  flex: 1 1 24rem;
 }
 .camera-status {
   font-weight: 600;

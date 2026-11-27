@@ -49,7 +49,8 @@
     "cameraNotCalibrated": "Aún sin configurar para este participante y gesto.",
     "cameraSetup": "Configurar cámara",
     "cameraNeeded": "El pulsador por cámara está activado: configúralo primero para este participante, o desactívalo.",
-    "publicDemo": "Demo pública: pruébalo con la barra espaciadora, un clic o un toque en cualquier parte. Nada de lo que hagas aquí se registra; la cámara, si la activas, funciona solo en tu navegador."
+    "publicDemo": "Demo pública: pruébalo con la barra espaciadora, un clic o un toque en cualquier parte. Nada de lo que hagas aquí se registra; la cámara, si la activas, funciona solo en tu navegador.",
+    "cameraPreview": "Mostrar la imagen de la cámara durante la sesión"
   },
   "session": {
     "pageTitle": "Mezzanine · Sesión",
@@ -187,5 +188,12 @@
     "playingOn": "Música en {device}",
     "notConnected": "Dispositivo MIDI no conectado",
     "outputMissing": "No se encontró el dispositivo MIDI: la música suena en este computador"
+  },
+  "gestureMonitor": {
+    "heading": "Pulsador por cámara",
+    "relax": "Relaja la cara",
+    "ready": "Listo: {gesture}",
+    "holding": "Sostenlo…",
+    "detected": "Detectado"
   }
 }

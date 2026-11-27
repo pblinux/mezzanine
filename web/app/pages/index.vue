@@ -202,6 +202,10 @@ watch(() => settings.value.locale, save)
               </option>
             </select>
           </label>
+          <label class="checkbox">
+            <input v-model="settings.cameraPreview" type="checkbox">
+            {{ t('setup.cameraPreview') }}
+          </label>
           <label>
             {{ t('setup.holdMs') }}
             <input v-model.number="settings.cameraHoldMs" type="number" min="150" max="3000" step="50" required>

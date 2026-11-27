@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Camera switch setup: measure the relaxed face and the gesture, set the threshold, try it out
-import { calibrateGesture, GestureTrigger } from '~/utils/gesture'
+import { calibrateGesture, GestureTrigger, releaseLevel } from '~/utils/gesture'
 
 const { t } = useI18n()
 useHead({ title: () => t('camera.pageTitle') })
@@ -73,7 +73,7 @@ function calibrate() {
   runPhase('rest', () => runPhase('gesture', () => {
     result.value = calibrateGesture(restScores, gestureScores)
     if (result.value) {
-      tester = new GestureTrigger(result.value.threshold, settings.value.cameraHoldMs)
+      tester = new GestureTrigger(result.value.threshold, settings.value.cameraHoldMs, releaseLevel(result.value))
       tester.reset() // the face must relax first, so the gesture just measured doesn't count
       phase.value = 'result'
       audio.cue('select')

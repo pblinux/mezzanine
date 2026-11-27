@@ -38,6 +38,8 @@ export interface Settings {
   cameraHoldMs: number
   /** Only valid for the participant and gesture it was measured with. */
   cameraCalibration: CameraCalibration | null
+  /** Show the camera image next to the gesture meter during the session. */
+  cameraPreview: boolean
   /** A note from a MIDI device (a pad or a key) also works as the switch. */
   midiInput: boolean
   /** The MIDI input whose notes press; empty for any. */
@@ -72,6 +74,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cameraGesture: 'mouth',
   cameraHoldMs: DEFAULT_HOLD_MS,
   cameraCalibration: null,
+  cameraPreview: true,
   midiInput: false,
   midiInputId: '',
   midiOutputId: '',

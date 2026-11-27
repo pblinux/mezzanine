@@ -26,25 +26,39 @@ export function gestureScore(gesture: Gesture, blendshapes: Record<string, numbe
 
 /** Default time a gesture must be held, in milliseconds: longer than a natural blink (~150 ms). */
 export const DEFAULT_HOLD_MS = 400
-/** After a press, the score must drop below this share of the threshold to arm the next one. */
+/** Without a calibration, the score must drop below this share of the threshold to re-arm. */
 export const RELEASE_RATIO = 0.6
 
 /**
  * Turns a stream of gesture scores into presses.
  *
  * A press fires once the score has stayed at or above the threshold for holdMs; then the face
- * has to relax (below RELEASE_RATIO × threshold) before another press can fire. Holding the
- * gesture never repeats presses, and short twitches never reach the hold time.
+ * has to relax (below the release level) before another press can fire. Holding the gesture
+ * never repeats presses, and short twitches never reach the hold time.
+ *
+ * The release level must sit above the person's relaxed face, or the trigger never re-arms:
+ * use releaseLevel() with their calibration.
  */
 export class GestureTrigger {
   private aboveSince: number | null = null
   private armed = true
 
-  constructor(public threshold: number, public holdMs = DEFAULT_HOLD_MS) {}
+  constructor(public threshold: number, public holdMs = DEFAULT_HOLD_MS, public release = threshold * RELEASE_RATIO) {}
+
+  /** Whether the next hold can press: false until the face has relaxed after a press. */
+  get isArmed() {
+    return this.armed
+  }
+
+  /** How much of the hold time the current gesture has been held, from 0 to 1. */
+  holdProgress(timeMs: number): number {
+    if (!this.armed || this.aboveSince === null) return 0
+    return Math.min(1, (timeMs - this.aboveSince) / this.holdMs)
+  }
 
   /** Feed one score; returns true when it completes a press. */
   update(score: number, timeMs: number): boolean {
-    if (score < this.threshold * RELEASE_RATIO) this.armed = true
+    if (score < this.release) this.armed = true
     if (score < this.threshold) {
       this.aboveSince = null
       return false
@@ -75,6 +89,14 @@ export interface CameraCalibration {
   /** Score while doing the gesture (median). */
   peak: number
   threshold: number
+}
+
+/**
+ * Level the face must drop below after a press: halfway between the relaxed face and the
+ * threshold, so a relaxed face always re-arms the trigger, whatever its own score.
+ */
+export function releaseLevel(calibration: { rest: number, threshold: number }): number {
+  return calibration.rest + (calibration.threshold - calibration.rest) / 2
 }
 
 /**

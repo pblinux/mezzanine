@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calibrateGesture, GestureTrigger, gestureScore } from '../app/utils/gesture'
+import { calibrateGesture, GestureTrigger, gestureScore, releaseLevel } from '../app/utils/gesture'
 import { percentile, suggestScanMs } from '../app/utils/calibration'
 
 /** Feed scores at 30 frames per second; return the frame times (ms) at which presses fired. */
@@ -33,6 +33,26 @@ describe('GestureTrigger', () => {
     expect(run(new GestureTrigger(0.5, 400), relax)).toHaveLength(2)
   })
 
+  it('re-arms for a face whose relaxed score is high, with the calibrated release level', () => {
+    // A relaxed face at 0.35 (e.g. eyebrows) and a gesture at 0.8: the threshold is 0.575, and
+    // 60% of it (0.345) sits below the relaxed face, so the face could never relax enough
+    const calibration = calibrateGesture(Array(50).fill(0.35), Array(50).fill(0.8))!
+    const presses = [...frames(0.8, 600), ...frames(0.35, 400), ...frames(0.8, 600), ...frames(0.35, 400), ...frames(0.8, 600)]
+    expect(run(new GestureTrigger(calibration.threshold, 400), presses)).toHaveLength(1)
+    expect(run(new GestureTrigger(calibration.threshold, 400, releaseLevel(calibration)), presses)).toHaveLength(3)
+  })
+
+  it('reports how long the gesture has been held, and whether it can press', () => {
+    const trigger = new GestureTrigger(0.5, 400)
+    trigger.update(0.8, 0)
+    expect(trigger.holdProgress(200)).toBeCloseTo(0.5)
+    trigger.update(0.8, 400) // fires
+    expect(trigger.isArmed).toBe(false)
+    expect(trigger.holdProgress(500)).toBe(0)
+    trigger.update(0.1, 600)
+    expect(trigger.isArmed).toBe(true)
+  })
+
   it('does not fire right after the face comes back, until it is seen relaxed', () => {
     const trigger = new GestureTrigger(0.5, 400)
     trigger.reset()
@@ -52,6 +72,11 @@ describe('calibrateGesture', () => {
   it('puts the threshold halfway between rest and gesture', () => {
     const result = calibrateGesture(Array(50).fill(0.1), Array(50).fill(0.7))
     expect(result).toEqual({ rest: 0.1, peak: 0.7, threshold: expect.closeTo(0.4) })
+  })
+
+  it('puts the release level between the relaxed face and the threshold', () => {
+    expect(releaseLevel({ rest: 0.1, threshold: 0.4 })).toBeCloseTo(0.25)
+    expect(releaseLevel({ rest: 0.35, threshold: 0.575 })).toBeGreaterThan(0.35)
   })
 
   it('refuses a gesture too close to the relaxed face', () => {

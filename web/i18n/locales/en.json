@@ -49,7 +49,8 @@
     "cameraNotCalibrated": "Not set up yet for this participant and gesture.",
     "cameraSetup": "Set up camera",
     "cameraNeeded": "The camera switch is on: set it up for this participant first, or turn it off.",
-    "publicDemo": "Public demo: try it with the space bar, a click or a tap anywhere. Nothing you do here is recorded; the camera, if you turn it on, works only in your browser."
+    "publicDemo": "Public demo: try it with the space bar, a click or a tap anywhere. Nothing you do here is recorded; the camera, if you turn it on, works only in your browser.",
+    "cameraPreview": "Show the camera image during the session"
   },
   "session": {
     "pageTitle": "Mezzanine · Session",
@@ -187,5 +188,12 @@
     "playingOn": "Music on {device}",
     "notConnected": "MIDI device not connected",
     "outputMissing": "MIDI device not found: music plays on this computer"
+  },
+  "gestureMonitor": {
+    "heading": "Camera switch",
+    "relax": "Relax your face",
+    "ready": "Ready: {gesture}",
+    "holding": "Hold it…",
+    "detected": "Detected"
   }
 }

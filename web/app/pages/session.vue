@@ -185,7 +185,7 @@ function onKey(event: KeyboardEvent) {
   if (finished.value) return
   if (event.key === ' ' || event.key === 'Enter') {
     event.preventDefault()
-    if (!event.repeat) scanner.press()
+    if (!event.repeat) scanner.press('switch', event.key === ' ' ? 'space' : 'enter')
   }
   else if (event.key === 'Escape' && !scanner.paused.value) {
     // Facilitator shortcut, so a session can always be paused from the keyboard
@@ -198,7 +198,7 @@ function onKey(event: KeyboardEvent) {
 function onPointer(event: PointerEvent) {
   if (finished.value || event.button !== 0) return
   event.preventDefault()
-  scanner.press()
+  scanner.press('switch', 'click')
 }
 
 onMounted(async () => {
@@ -240,8 +240,8 @@ const midiOutputName = computed(() => (midiOutputId ? midi.portName(midi.outputs
 
 function startMidi() {
   if (settings.value.midiInput) {
-    stopMidiListening = midi.listen(settings.value.midiInputId, () => {
-      if (!finished.value) scanner.press('midi')
+    stopMidiListening = midi.listen(settings.value.midiInputId, (note) => {
+      if (!finished.value) scanner.press('midi', String(note))
     })
   }
   if (midiOutputId) audio.routeToMidi(midi.output(midiOutputId), settings.value.midiChannels)
@@ -347,17 +347,25 @@ function isHighlighted(id: string) {
       <div class="phrase-area">
         <PhraseView :events="phrase" :bar-length="config.bar_length" :phrase-length="settings.phraseLength" />
       </div>
-      <GestureMonitor
-        v-if="cameraActive && !finished && camera.status.value !== 'error'"
-        :stream="cameraStream"
-        :show-video="settings.cameraPreview"
-        :gesture-name="t(`gestures.${settings.cameraGesture}`)"
-        :score="camera.score.value"
-        :threshold="cameraCalibration!.threshold"
-        :release="cameraRelease"
-        :state="camera.status.value === 'loading' ? 'loading' : gestureState"
-        :progress="holdProgress"
-      />
+      <div v-if="!finished && !startError" class="inputs">
+        <InputFeedback
+          :last-press="scanner.lastPress.value"
+          :presses="scanner.pressCount.value"
+          :ignored="scanner.ignoredCount.value"
+          :gesture-name="t(`gestures.${settings.cameraGesture}`)"
+        />
+        <GestureMonitor
+          v-if="cameraActive && camera.status.value !== 'error'"
+          :stream="cameraStream"
+          :show-video="settings.cameraPreview"
+          :gesture-name="t(`gestures.${settings.cameraGesture}`)"
+          :score="camera.score.value"
+          :threshold="cameraCalibration!.threshold"
+          :release="cameraRelease"
+          :state="camera.status.value === 'loading' ? 'loading' : gestureState"
+          :progress="holdProgress"
+        />
+      </div>
     </div>
 
     <template v-if="!finished && !startError">
@@ -485,6 +493,11 @@ function isHighlighted(id: string) {
 }
 .phrase-row .phrase-area {
   flex: 1 1 24rem;
+}
+.inputs {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: stretch;
 }
 .camera-status {
   font-weight: 600;

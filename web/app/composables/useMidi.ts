@@ -16,14 +16,14 @@ export type MidiStatus = 'unsupported' | 'off' | 'connecting' | 'ready' | 'denie
 // One MIDI connection for the whole app
 let access: MIDIAccess | null = null
 let connecting: Promise<boolean> | null = null
-const pressListeners = new Set<(inputId: string) => void>()
+const pressListeners = new Set<(inputId: string, note: number) => void>()
 const echoes = new EchoFilter()
 
 function onMessage(this: MIDIInput, event: MIDIMessageEvent) {
   const data = event.data
   // Only note-ons press; note-offs, clock and controllers are ignored
   if (!data || !isNoteOn(data) || echoes.isEcho(channelOf(data), data[1]!, event.timeStamp)) return
-  for (const listener of pressListeners) listener(this.id)
+  for (const listener of pressListeners) listener(this.id, data[1]!)
 }
 
 export function useMidi() {
@@ -62,12 +62,12 @@ export function useMidi() {
   }
 
   /**
-   * Call onPress for every note played on the input with this id, or on any input if id is
-   * empty. Returns a function that stops listening.
+   * Call onPress with the note for every note played on the input with this id, or on any
+   * input if id is empty. Returns a function that stops listening.
    */
-  function listen(inputId: string, onPress: () => void): () => void {
-    const listener = (id: string) => {
-      if (!inputId || id === inputId) onPress()
+  function listen(inputId: string, onPress: (note: number) => void): () => void {
+    const listener = (id: string, note: number) => {
+      if (!inputId || id === inputId) onPress(note)
     }
     pressListeners.add(listener)
     return () => pressListeners.delete(listener)

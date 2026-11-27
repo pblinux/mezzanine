@@ -220,5 +220,18 @@
     "warmPad": "Colchón de sintetizador",
     "kalimba": "Kalimba",
     "steelDrums": "Steel drums"
+  },
+  "inputFeedback": {
+    "heading": "Pulsador",
+    "waiting": "Esperando la primera pulsación",
+    "space": "Barra espaciadora",
+    "enter": "Tecla Enter",
+    "click": "Clic o toque",
+    "camera": "Cámara ({gesture})",
+    "midi": "Nota MIDI {note}",
+    "counted": "contó",
+    "tooSoon": "ignorada, solo {ms} ms después de la anterior",
+    "busy": "ignorada, todavía se procesa la elección anterior",
+    "count": "Pulsaciones: {presses} · ignoradas: {ignored}"
   }
 }

@@ -220,5 +220,18 @@
     "warmPad": "Warm pad",
     "kalimba": "Kalimba",
     "steelDrums": "Steel drums"
+  },
+  "inputFeedback": {
+    "heading": "Switch",
+    "waiting": "Waiting for the first press",
+    "space": "Space bar",
+    "enter": "Enter key",
+    "click": "Click or tap",
+    "camera": "Camera ({gesture})",
+    "midi": "MIDI note {note}",
+    "counted": "counted",
+    "tooSoon": "ignored, only {ms} ms after the previous press",
+    "busy": "ignored, the last choice is still being handled",
+    "count": "Presses: {presses} · ignored: {ignored}"
   }
 }

@@ -18,6 +18,17 @@ export interface ScanGroup {
   items: ScanItem[]
 }
 
+/** A press of the switch and what happened to it, for feedback. */
+export interface PressRecord {
+  input: SwitchInput
+  /** Which key, or the MIDI note; empty when there is nothing more to say. */
+  detail: string
+  /** Ignored presses say why: too soon after the previous one, or while a choice is handled. */
+  ignored: 'tooSoon' | 'busy' | null
+  /** Milliseconds since the previous accepted press, when ignored as too soon. */
+  sinceMs: number | null
+}
+
 interface ScannerOptions {
   groups: Ref<ScanGroup[]>
   settings: Ref<Settings>
@@ -44,8 +55,11 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
   const groupIndex = ref(0)
   const itemIndex = ref(0)
   let loops = 0
-  let lastPress = -Infinity
+  let lastPressTime = -Infinity
   const lastInput = ref<SwitchInput>('switch')
+  const lastPress = ref<PressRecord | null>(null)
+  const pressCount = ref(0)
+  const ignoredCount = ref(0)
   let highlightedAt = 0
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -116,12 +130,20 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
    * The switch, whether a key, a click, a camera gesture or a MIDI note. Presses too close to
    * the previous one are ignored (e.g. tremor, bounce), whatever made them.
    */
-  async function press(input: SwitchInput = 'switch') {
+  async function press(input: SwitchInput = 'switch', detail = '') {
     const now = performance.now()
-    if (now - lastPress < settings.value.ignoreRepeatMs) return
-    lastPress = now
+    if (now - lastPressTime < settings.value.ignoreRepeatMs) {
+      record(input, detail, 'tooSoon', Math.round(now - lastPressTime))
+      return
+    }
+    lastPressTime = now
     lastInput.value = input
-    if (!running.value || busy.value) return
+    if (!running.value) return
+    if (busy.value) {
+      record(input, detail, 'busy', null)
+      return
+    }
+    record(input, detail, null, null)
 
     if (paused.value) {
       paused.value = false
@@ -148,7 +170,13 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
     }
   }
 
+  function record(input: SwitchInput, detail: string, ignored: PressRecord['ignored'], sinceMs: number | null) {
+    lastPress.value = { input, detail, ignored, sinceMs }
+    pressCount.value++
+    if (ignored) ignoredCount.value++
+  }
+
   onBeforeUnmount(stop)
 
-  return { running, paused, busy, level, highlightedId, currentLabel, lastInput, start, stop, pause, press }
+  return { running, paused, busy, level, highlightedId, currentLabel, lastInput, lastPress, pressCount, ignoredCount, start, stop, pause, press }
 }

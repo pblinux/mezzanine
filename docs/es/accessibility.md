@@ -114,7 +114,9 @@ fija como límite.
 donde la persona quiso una, y eso seleccionaría un ítem que no quería.
 
 **Cómo.** Se ignoran las pulsaciones a menos de 300 ms de la anterior, venga de donde venga
-(`ignoreRepeatMs`). Con un dispositivo MIDI, solo pulsa el inicio de una nota (soltar un pad no
+(`ignoreRepeatMs`). Un panel pequeño en la sesión muestra cada pulsación: qué la hizo (la barra
+espaciadora, un clic, una nota MIDI, la cámara) y si contó o se ignoró y por qué, con un conteo,
+así que una pulsación que no contó nunca es un misterio (`web/app/components/InputFeedback.vue`). Con un dispositivo MIDI, solo pulsa el inicio de una nota (soltar un pad no
 cuenta), y las notas que el dispositivo devuelve justo después de recibirlas de la aplicación no
 cuentan como pulsaciones. Con la cámara, un gesto cuenta solo si se sostiene (400 ms por defecto, más
 que un parpadeo natural), y la cara tiene que relajarse antes de que cuente la siguiente

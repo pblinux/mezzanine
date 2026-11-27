@@ -106,7 +106,9 @@ below the three flashes per second that WCAG sets as the limit.
 one, which would select an item they didn't want.
 
 **How.** Presses closer than 300 ms to the previous one are ignored, whatever made them
-(`ignoreRepeatMs`). With a MIDI device, only note-ons press (releasing a pad doesn't), and notes
+(`ignoreRepeatMs`). A small panel in the session shows every press: what made it (the space bar,
+a click, a MIDI note, the camera) and whether it counted or was ignored and why, with a running
+count, so a press that didn't count is never a mystery (`web/app/components/InputFeedback.vue`). With a MIDI device, only note-ons press (releasing a pad doesn't), and notes
 the device sends back right after receiving them from the app are not taken as presses. With
 the camera, a gesture counts only after it is held (400 ms by default,
 longer than a natural blink), and the face has to relax before the next press counts

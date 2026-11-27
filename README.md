@@ -213,6 +213,12 @@ Each document is in English, with a Spanish version under `docs/es/`.
 
 - [Alignment with the approved proposal](docs/proposal-alignment.md): what was delivered for each
   objective, experiment and metric, and why anything changed.
+- [Accessible design decisions](docs/accessibility.md): each principle of the scanning
+  interface, why it matters and how the app meets it.
+- [Ethics, privacy, security and compliance](docs/ethics.md): creative control, originality,
+  bias, session data, the camera, local-only security and data licenses.
+- [Related work and what is new](docs/related-work.md): accessible instruments, AAC, music
+  generation, and the project's impact.
 
 ## Repository structure
 

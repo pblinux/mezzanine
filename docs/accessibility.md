@@ -1,0 +1,140 @@
+# Accessible design decisions
+
+*Español: [es/accessibility.md](es/accessibility.md)*
+
+Mezzanine is meant for people who can give only one reliable movement, such as a press, a blink
+held a little longer or a facial gesture. For them, the interface is the instrument. These
+principles were fixed before the interface was built and treated as requirements, not as
+polish. This document gives each one, why it matters and how the app meets it, with the code
+that does it.
+
+The main references are the [Web Content Accessibility Guidelines (WCAG) 2.2](https://www.w3.org/TR/WCAG22/)
+at level AA, and common practice in switch-access AAC (augmentative and alternative
+communication) systems, where timed scanning is the standard way to choose with a single switch.
+
+## 1. One switch is enough
+
+**Why.** Some people can control only one movement, and even that one can be tiring. If any
+part of the app needs a second input, such as a pointer, a second key or a long text entry
+during the session, they are locked out of it.
+
+**How.** During a session everything is reachable with the same single switch: choosing a bar
+and also listening to the phrase, asking for new options, undoing, pausing and finishing. The
+switch can be any key, a click or tap anywhere, or optionally a held facial gesture
+(`web/app/composables/useScanner.ts`, `press()`). The setup screen is filled in by a
+facilitator, as with switch-access AAC devices.
+
+## 2. Row-column scanning, with a predictable order
+
+**Why.** Scanning lets one switch choose among many items: the app highlights them one at a
+time and the person presses when the right one is lit. Grouping items in rows (group-item
+scanning) shortens the wait. The order has to be predictable, because people who use switches
+learn to anticipate the highlight and press when it arrives; an order that changes forces them
+to watch and react every time, which is slower and more tiring. This is also why interfaces that
+rearrange themselves, such as LLM-generated UIs, were rejected for this project.
+
+**How.** The highlight steps through the groups (options, controls); a press enters a group and
+the highlight steps through its items; a second press selects. The order of groups and items
+never changes, and after every selection scanning starts again from the first group. If the
+person doesn't press within two passes over a group's items, scanning returns to the groups, so
+entering the wrong group is never a dead end (`useScanner.ts`, `itemLoops`).
+
+## 3. Scan time is adjustable, never fixed
+
+**Why.** Reaction time varies a lot between people and conditions, and over the course of a
+session as fatigue sets in. A fixed speed is too fast for some, who can't select what they
+want, and too slow for others, who get bored. WCAG 2.2.1 (Timing Adjustable) asks for the same.
+
+**How.** The time each item stays highlighted is a setting (1.5 s by default). A short reaction
+test with the switch suggests a value: 8 trials, presses faster than 150 ms are discarded as
+anticipations, and the suggestion is 1.5 × the 90th percentile of the reactions, kept between 1
+and 10 s (`web/app/utils/calibration.ts`, `pages/calibrate.vue`). The facilitator decides
+whether to use it. Musical options stay lit at least as long as it takes to hear the whole bar.
+
+## 4. Scanning can be paused
+
+**Why.** A person may need to rest, talk or think without the highlight moving on, and should
+not have to hit an exact instant to keep their place. WCAG 2.2.2 (Pause, Stop, Hide) applies to
+moving content.
+
+**How.** Pause is one of the scannable controls, and the Esc key pauses too, for the facilitator. While paused
+nothing moves or sounds; the next press resumes scanning from the first group.
+
+## 5. Redundant feedback: visual and auditory, never color alone
+
+**Why.** People with low vision, color blindness or cortical visual impairment may not see a
+color change, and people who can't watch the screen all the time need to hear where the
+highlight is. WCAG 1.4.1 (Use of Color) asks that color not be the only cue.
+
+**How.** The highlighted item changes in four ways at once: a thick dark ring, inverted colors
+(yellow on black), a ▶ marker, and a short click sound. Selecting plays a distinct three-note
+sound. Musical options play their bar when highlighted, and other items are read aloud by the
+optional voice, in the interface language. A screen-reader live region announces what is
+highlighted (`web/app/assets/main.css`, `useAudio.ts`, `useSpeech.ts`, `pages/session.vue`).
+
+## 6. Large targets with WCAG AA contrast
+
+**Why.** Large targets help people with limited vision and people who use a pointer with tremor
+or poor precision; AA contrast (4.5:1 for text) keeps text readable for people with low vision.
+
+**How.** Options and controls are large cards; buttons are at least 3 rem high, and text starts
+at 18 px. Measured contrast ratios of the palette (`main.css`):
+
+| Pair | Ratio |
+|---|---|
+| Text `#1a1a1a` on background `#f4f1ea` | 15.4:1 |
+| Highlighted text `#ffd84d` on `#111111` | 13.7:1 |
+| Secondary text `#4a4a4a` on background | 7.9:1 |
+| Accent `#0b4f8a` on white | 8.4:1 |
+| Error `#a10000` on background | 7.4:1 |
+| Borders `#6b6b6b` on background (non-text, 3:1 required) | 4.7:1 |
+
+## 7. No flashing or fast animation
+
+**Why.** Flashing content can trigger seizures in people with photosensitive epilepsy (WCAG
+2.3.1, Three Flashes), and motion can distract or overwhelm people with attention or vestibular
+difficulties.
+
+**How.** Every animation and transition is disabled globally (`main.css`). The highlight moves
+in discrete steps, at most twice per second at the shortest allowed scan time (0.5 s), far
+below the three flashes per second that WCAG sets as the limit.
+
+## 8. Involuntary presses are ignored
+
+**Why.** Tremor, spasms or a bouncing switch can produce several presses where the person meant
+one, which would select an item they didn't want.
+
+**How.** Presses closer than 300 ms to the previous one are ignored, whatever made them
+(`ignoreRepeatMs`). With the camera, a gesture counts only after it is held (400 ms by default,
+longer than a natural blink), and the face has to relax before the next press counts
+(`web/app/utils/gesture.ts`). The threshold is calibrated per person, halfway between their
+relaxed face and their gesture.
+
+## 9. The person stays in control of the music
+
+**Why.** This is the project's central ethical principle (see [ethics.md](ethics.md)): the AI
+widens what a person can express, it doesn't compose for them. A choice that can't be undone or
+an option that can't be refused would quietly take that control away.
+
+**How.** Every bar in the phrase was chosen by the person. They can undo the last bar, ask for
+new options when none fits, and listen to the whole phrase at any time. Extra sound that could
+overwhelm some people (drums) is off by default.
+
+## 10. Language
+
+**Why.** Screen readers and speech synthesis choose pronunciation from the page language, and
+participants should hear the interface in their own language.
+
+**How.** The interface is available in Spanish and English; the choice sets the page `lang`
+attribute and the voice, and is logged with each session. All strings live in
+`web/i18n/locales/`, so a new language can be added and reviewed by a native speaker without
+touching components.
+
+## Verification
+
+- **Automated audit:** axe-core (WCAG 2.2 AA rules) on four interface states: no violations
+  (2026-10-06).
+- **Keyboard only:** the whole app can be used without a mouse.
+- **Not yet verified with users:** whether these defaults (scan time, hold time, two item passes)
+  suit people with motor disabilities needs the pilot with users planned after this project.
+  The app logs per-press latency and the input used, so those defaults can be tuned from data.

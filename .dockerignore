@@ -1,0 +1,7 @@
+# Only pyproject.toml, README.md, src/ and scripts/download_data.py go into the image
+*
+!pyproject.toml
+!README.md
+!src/
+!scripts/download_data.py
+**/__pycache__

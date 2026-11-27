@@ -125,7 +125,9 @@ below the three flashes per second that WCAG sets as the limit.
 one, which would select an item they didn't want.
 
 **How.** Presses closer than 300 ms to the previous one are ignored, whatever made them
-(`ignoreRepeatMs`). A small panel in the session shows every press: what made it (the space bar,
+(`ignoreRepeatMs`). On a touch screen a press is a completed tap, which the browser cancels
+when the finger scrolls, so scrolling the page never presses; a mouse or pen still presses as
+soon as it goes down. A small panel in the session shows every press: what made it (the space bar,
 a click, a MIDI note, the camera) and whether it counted or was ignored and why, with a running
 count, so a press that didn't count is never a mystery (`web/app/components/InputFeedback.vue`). With a MIDI device, only note-ons press (releasing a pad doesn't), and notes
 the device sends back right after receiving them from the app are not taken as presses. With

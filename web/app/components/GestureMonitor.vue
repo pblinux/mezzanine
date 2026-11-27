@@ -147,4 +147,31 @@ const stateText = computed(() => ({
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* Phones: a small preview and the meter on one compact row */
+@media (max-width: 40rem) {
+  .monitor {
+    gap: 0.5rem;
+    padding: 0.3rem 0.5rem;
+    border-width: 2px;
+  }
+  .preview {
+    width: 3.5rem;
+    flex: none;
+  }
+  .readout {
+    flex: 1;
+    min-width: 0;
+    gap: 0.2rem;
+  }
+  .state {
+    font-size: 0.9rem;
+  }
+  .meter {
+    height: 0.9rem;
+  }
+  .numbers {
+    display: none;
+  }
+}
 </style>

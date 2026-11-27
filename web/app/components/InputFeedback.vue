@@ -89,8 +89,9 @@ const outcome = computed(() => {
     align-items: baseline;
     gap: 0.5rem;
     min-width: 0;
-    padding: 0.3rem 0.6rem;
-    border-width: 2px;
+    padding: 0;
+    border: 0;
+    background: transparent;
   }
   .label,
   .count {

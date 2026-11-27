@@ -97,7 +97,8 @@
     "downloadError": "Couldn't create the file. Check the API.",
     "generating": "Generating new options…",
     "who": "Participant {id}, {condition} condition",
-    "forParticipant": "for participant {id}"
+    "forParticipant": "for participant {id}",
+    "optionName": "Option"
   },
   "phrase": {
     "heading": "Your phrase",

@@ -223,9 +223,19 @@ function onKey(event: KeyboardEvent) {
   }
 }
 
+// A mouse or pen presses as soon as it goes down. A finger presses on a completed tap instead:
+// the browser cancels the tap when the finger scrolls, so scrolling the page never presses.
+let lastPointer = ''
+
 function onPointer(event: PointerEvent) {
-  if (finished.value || event.button !== 0) return
+  lastPointer = event.pointerType
+  if (finished.value || event.button !== 0 || event.pointerType === 'touch') return
   event.preventDefault()
+  scanner.press('switch', 'click')
+}
+
+function onTap() {
+  if (finished.value || lastPointer !== 'touch') return
   scanner.press('switch', 'click')
 }
 
@@ -345,7 +355,7 @@ function isHighlighted(id: string) {
 </script>
 
 <template>
-  <main class="session" @pointerdown="onPointer">
+  <main class="session" @pointerdown="onPointer" @click="onTap">
     <!-- For screen-reader navigation; the layout stays the same -->
     <h1 class="sr-only">
       {{ t('session.pageTitle') }}
@@ -417,7 +427,7 @@ function isHighlighted(id: string) {
         <p v-if="loadingOptions" class="loading" role="status">
           {{ t('session.generating') }}
         </p>
-        <ul class="options" :class="isAi ? 'ai' : 'direct'">
+        <ul class="options" :class="[isAi ? 'ai' : 'direct', `count-${options.length}`]">
           <li
             v-for="(option, i) in options"
             :key="i"
@@ -427,7 +437,8 @@ function isHighlighted(id: string) {
             :aria-label="isAi ? t('session.optionAria', { n: i + 1, notes: describe(option) }) : optionLabel(option, i)"
           >
             <span class="option-label">
-              <span class="scan-marker" aria-hidden="true">▶</span>{{ optionLabel(option, i) }}
+              <!-- On one line: no space between the marker and the label -->
+              <span class="scan-marker" aria-hidden="true">▶</span><template v-if="isAi"><span class="option-name">{{ t('session.optionName') }}&nbsp;</span>{{ i + 1 }}</template><template v-else>{{ optionLabel(option, i) }}</template>
             </span>
             <div v-if="isAi" class="option-bar">
               <BarView :events="option" />
@@ -513,11 +524,13 @@ function isHighlighted(id: string) {
 <style scoped>
 .session {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 1.25rem;
   min-height: 100vh;
   padding: 1rem 1.5rem 2rem;
   user-select: none;
+  touch-action: manipulation; /* no double-tap zoom, so taps respond at once */
 }
 .top {
   display: flex;
@@ -727,11 +740,11 @@ function isHighlighted(id: string) {
 /* Phones: the whole instrument fits on one screen, so the lit item is in view without scrolling */
 @media (max-width: 40rem) {
   .session {
-    gap: 0.75rem;
-    padding: 0.5rem 0.75rem 1rem;
+    gap: 0.6rem;
+    padding: 0.5rem 0.6rem;
   }
   .top {
-    font-size: 0.9rem;
+    font-size: 0.85rem;
   }
   .hint {
     display: none; /* the Esc key is for a facilitator at a keyboard */
@@ -741,13 +754,14 @@ function isHighlighted(id: string) {
   }
   .inputs {
     width: 100%;
+    min-width: 0;
   }
   .group {
     padding: 0.5rem 0.6rem 0.75rem;
   }
   .group h2 {
-    margin-bottom: 0.4rem;
-    font-size: 1.05rem;
+    margin-bottom: 0.3rem;
+    font-size: 1rem;
   }
   .options,
   .controls {
@@ -755,6 +769,24 @@ function isHighlighted(id: string) {
   }
   .options.ai {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Up to three pads fit side by side; each then shows only its number, large (the full name
+     stays in its accessible label) */
+  .options.ai.count-2,
+  .options.ai.count-3 {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+  .options.ai.count-3 .option-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .options.ai.count-3 .option {
+    font-size: 1.5rem;
+    line-height: 1.1;
   }
   .options.direct {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -764,15 +796,15 @@ function isHighlighted(id: string) {
     font-size: 1.05rem;
   }
   .option {
-    padding: 0.5rem 0.5rem 0.5rem 1.9rem;
-    font-size: 1.1rem;
+    padding: 0.4rem 0.4rem 0.4rem 1.7rem;
+    font-size: 1rem;
   }
   .pad {
     border-width: 4px;
   }
   .option-bar {
-    height: 3.5rem;
-    margin-top: 0.25rem;
+    height: 3rem;
+    margin-top: 0.2rem;
   }
   .option-drums {
     margin-top: 0.25rem;
@@ -786,7 +818,7 @@ function isHighlighted(id: string) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .control {
-    min-height: 3rem; /* still a large touch target */
+    min-height: 2.75rem; /* 44 px, still a comfortable touch target */
     padding: 0.4rem 0.3rem 0.4rem 1.25rem;
     font-size: 0.9rem;
     line-height: 1.2;

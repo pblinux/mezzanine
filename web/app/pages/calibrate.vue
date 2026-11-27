@@ -83,9 +83,18 @@ function onKey(event: KeyboardEvent) {
   }
 }
 
+// As in the session: a finger presses on a completed tap, so scrolling never presses
+let lastPointer = ''
+
 function onPointer(event: PointerEvent) {
-  if (phase.value === 'done' || event.button !== 0) return
+  lastPointer = event.pointerType
+  if (phase.value === 'done' || event.button !== 0 || event.pointerType === 'touch') return
   event.preventDefault()
+  press()
+}
+
+function onTap() {
+  if (phase.value === 'done' || lastPointer !== 'touch') return
   press()
 }
 
@@ -132,7 +141,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="calibrate" @pointerdown="onPointer">
+  <main class="calibrate" @pointerdown="onPointer" @click="onTap">
     <header class="top">
       <span><strong>{{ t('calibrate.header') }}</strong> {{ t('session.forParticipant', { id: settings.participant }) }}</span>
       <span class="hint">{{ t('calibrate.escBack') }}</span>

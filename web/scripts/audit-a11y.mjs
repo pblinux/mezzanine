@@ -48,7 +48,8 @@ async function fromSetup(page, label) {
 }
 
 function highlighted(page) {
-  return page.$$eval('.scan-target.highlighted', elements => elements.map(e => e.textContent.trim()).join(' | '))
+  // Any whitespace (labels may use non-breaking spaces) counts as one space
+  return page.$$eval('.scan-target.highlighted', elements => elements.map(e => e.textContent.replace(/\s+/g, ' ').trim()).join(' | '))
 }
 
 /** Press the switch (space bar) when the highlighted text starts with the given text. */

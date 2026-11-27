@@ -173,7 +173,7 @@ const emptySlots = computed(() => (props.final ? 0 : Math.max(0, props.phraseLen
     gap: 0.35rem;
   }
   .slot {
-    min-height: 2.75rem;
+    min-height: 2.5rem;
     padding: 0.2rem;
     border-width: 2px;
   }

@@ -135,7 +135,9 @@ fija como límite.
 donde la persona quiso una, y eso seleccionaría un ítem que no quería.
 
 **Cómo.** Se ignoran las pulsaciones a menos de 300 ms de la anterior, venga de donde venga
-(`ignoreRepeatMs`). Un panel pequeño en la sesión muestra cada pulsación: qué la hizo (la barra
+(`ignoreRepeatMs`). En una pantalla táctil, una pulsación es un toque completo, que el navegador
+cancela si el dedo desplaza la página, así que desplazarse nunca pulsa; un ratón o un lápiz sigue
+pulsando apenas baja. Un panel pequeño en la sesión muestra cada pulsación: qué la hizo (la barra
 espaciadora, un clic, una nota MIDI, la cámara) y si contó o se ignoró y por qué, con un conteo,
 así que una pulsación que no contó nunca es un misterio (`web/app/components/InputFeedback.vue`). Con un dispositivo MIDI, solo pulsa el inicio de una nota (soltar un pad no
 cuenta), y las notas que el dispositivo devuelve justo después de recibirlas de la aplicación no

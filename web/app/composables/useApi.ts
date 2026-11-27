@@ -10,6 +10,8 @@ export interface ApiConfig {
   phrase_lengths: number[]
   /** Direct-condition options for each scale. */
   direct_options: Record<Scale, NoteEvent[]>
+  /** A public demo: sessions are not recorded. */
+  public_demo: boolean
 }
 
 export type Scale = 'any' | 'major' | 'pentatonic'

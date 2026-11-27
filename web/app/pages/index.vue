@@ -33,6 +33,8 @@ const scanSeconds = computed({
 onMounted(async () => {
   try {
     serverConfig.value ??= await api.config()
+    // Visitors of the public demo can start right away; nothing is recorded under this ID
+    if (serverConfig.value.public_demo && !settings.value.participant) settings.value.participant = 'guest'
     await audio.load(api.soundfontUrl)
   }
   catch {
@@ -103,6 +105,10 @@ watch(() => settings.value.locale, save)
     <h1>Mezzanine</h1>
     <p class="intro">
       {{ t('setup.intro') }}
+    </p>
+
+    <p v-if="serverConfig?.public_demo" class="notice">
+      {{ t('setup.publicDemo') }}
     </p>
 
     <p v-if="loadError" class="error" role="alert">
@@ -366,6 +372,12 @@ h1 {
 }
 .status {
   color: var(--muted);
+}
+.notice {
+  padding: 0.75rem 1rem;
+  border: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 .error {
   padding: 0.75rem 1rem;

@@ -48,7 +48,8 @@
     "cameraCalibrated": "Configurado para este participante y gesto: umbral {threshold}%.",
     "cameraNotCalibrated": "Aún sin configurar para este participante y gesto.",
     "cameraSetup": "Configurar cámara",
-    "cameraNeeded": "El pulsador por cámara está activado: configúralo primero para este participante, o desactívalo."
+    "cameraNeeded": "El pulsador por cámara está activado: configúralo primero para este participante, o desactívalo.",
+    "publicDemo": "Demo pública: pruébalo con la barra espaciadora, un clic o un toque en cualquier parte. Nada de lo que hagas aquí se registra; la cámara, si la activas, funciona solo en tu navegador."
   },
   "session": {
     "pageTitle": "Mezzanine · Sesión",

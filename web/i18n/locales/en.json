@@ -48,7 +48,8 @@
     "cameraCalibrated": "Set up for this participant and gesture: threshold {threshold}%.",
     "cameraNotCalibrated": "Not set up yet for this participant and gesture.",
     "cameraSetup": "Set up camera",
-    "cameraNeeded": "The camera switch is on: set it up for this participant first, or turn it off."
+    "cameraNeeded": "The camera switch is on: set it up for this participant first, or turn it off.",
+    "publicDemo": "Public demo: try it with the space bar, a click or a tap anywhere. Nothing you do here is recorded; the camera, if you turn it on, works only in your browser."
   },
   "session": {
     "pageTitle": "Mezzanine · Session",

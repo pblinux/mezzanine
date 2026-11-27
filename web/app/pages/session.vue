@@ -339,21 +339,22 @@ function isHighlighted(id: string) {
       {{ t('session.pageTitle') }}
     </h1>
     <header class="top">
-      <span><strong>{{ t('session.participant', { id: settings.participant }) }}</strong> · {{ isAi ? t('session.conditionAi') : t('session.conditionDirect') }}</span>
-      <span v-if="logErrors" class="log-error" role="alert">
+      <p class="who">
+        {{ t('session.who', { id: settings.participant, condition: isAi ? t('session.conditionAi') : t('session.conditionDirect') }) }}
+      </p>
+      <p v-if="logErrors" class="log-error" role="alert">
         {{ t('session.logErrors', logErrors) }}
-      </span>
-      <span v-else-if="!finished" class="hint">{{ t('session.escHint') }}</span>
-      <span v-if="midiStatusText && !finished" class="camera-status" :class="{ warning: midi.status.value !== 'ready' }" role="status">
+      </p>
+      <p v-if="midiStatusText && !finished" class="device-status" :class="{ warning: midi.status.value !== 'ready' }" role="status">
         {{ midiStatusText }}
-      </span>
-      <span v-if="cameraActive && !finished && camera.status.value === 'error'" class="camera-status warning" role="alert">
+      </p>
+      <p v-if="cameraActive && !finished && camera.status.value === 'error'" class="device-status warning" role="alert">
         {{ cameraStatusText }}
-      </span>
+      </p>
+      <p v-if="!finished" class="hint">
+        {{ t('session.escHint') }}
+      </p>
     </header>
-    <div class="brand-stripe" aria-hidden="true">
-      <span /><span /><span /><span />
-    </div>
 
     <div v-if="startError" class="start-error" role="alert">
       <p>{{ startError }}</p>
@@ -362,39 +363,38 @@ function isHighlighted(id: string) {
       </NuxtLink>
     </div>
 
-    <div v-if="config" class="phrase-row">
-      <div class="phrase-area">
+    <template v-if="!finished && !startError">
+      <div v-if="config" class="phrase-row">
         <PhraseView
+          class="phrase-area"
           :events="phrase"
           :bar-length="config.bar_length"
           :phrase-length="settings.phraseLength"
           :bar-colors="isAi ? choiceIndices.map(i => i + 1) : []"
         />
+        <div class="inputs">
+          <InputFeedback
+            :last-press="scanner.lastPress.value"
+            :presses="scanner.pressCount.value"
+            :ignored="scanner.ignoredCount.value"
+            :gesture-name="t(`gestures.${settings.cameraGesture}`)"
+          />
+          <GestureMonitor
+            v-if="cameraActive && camera.status.value !== 'error'"
+            :stream="cameraStream"
+            :show-video="settings.cameraPreview"
+            :gesture-name="t(`gestures.${settings.cameraGesture}`)"
+            :score="camera.score.value"
+            :threshold="cameraCalibration!.threshold"
+            :release="cameraRelease"
+            :state="camera.status.value === 'loading' ? 'loading' : gestureState"
+            :progress="holdProgress"
+          />
+        </div>
       </div>
-      <div v-if="!finished && !startError" class="inputs">
-        <InputFeedback
-          :last-press="scanner.lastPress.value"
-          :presses="scanner.pressCount.value"
-          :ignored="scanner.ignoredCount.value"
-          :gesture-name="t(`gestures.${settings.cameraGesture}`)"
-        />
-        <GestureMonitor
-          v-if="cameraActive && camera.status.value !== 'error'"
-          :stream="cameraStream"
-          :show-video="settings.cameraPreview"
-          :gesture-name="t(`gestures.${settings.cameraGesture}`)"
-          :score="camera.score.value"
-          :threshold="cameraCalibration!.threshold"
-          :release="cameraRelease"
-          :state="camera.status.value === 'loading' ? 'loading' : gestureState"
-          :progress="holdProgress"
-        />
-      </div>
-    </div>
 
-    <template v-if="!finished && !startError">
       <section
-        class="scan-target group"
+        class="scan-target group options-group"
         :class="{ highlighted: isHighlighted('options') }"
         aria-labelledby="options-heading"
       >
@@ -409,7 +409,7 @@ function isHighlighted(id: string) {
             v-for="(option, i) in options"
             :key="i"
             class="scan-target option"
-            :class="[{ highlighted: isHighlighted(`option-${i}`) }, isAi ? `colored color-${i + 1}` : '']"
+            :class="[{ highlighted: isHighlighted(`option-${i}`) }, isAi ? `pad colored color-${i + 1}` : '']"
             :aria-current="isHighlighted(`option-${i}`) ? 'true' : undefined"
             :aria-label="isAi ? t('session.optionAria', { n: i + 1, notes: describe(option) }) : optionLabel(option, i)"
           >
@@ -424,7 +424,7 @@ function isHighlighted(id: string) {
       </section>
 
       <section
-        class="scan-target group"
+        class="scan-target group controls-group"
         :class="{ highlighted: isHighlighted('controls') }"
         aria-labelledby="controls-heading"
       >
@@ -457,13 +457,23 @@ function isHighlighted(id: string) {
       </div>
     </template>
 
-    <section v-else class="done" aria-labelledby="done-heading">
+    <section v-else-if="finished" class="done" aria-labelledby="done-heading">
       <h2 id="done-heading">
         {{ t('session.finished') }}
       </h2>
-      <p>{{ t(isAi ? 'session.summaryBars' : 'session.summaryNotes', choices.length) }}</p>
+      <p class="summary">
+        {{ t(isAi ? 'session.summaryBars' : 'session.summaryNotes', choices.length) }}
+      </p>
+      <PhraseView
+        v-if="config && phrase.length"
+        final
+        :events="phrase"
+        :bar-length="config.bar_length"
+        :phrase-length="settings.phraseLength"
+        :bar-colors="isAi ? choiceIndices.map(i => i + 1) : []"
+      />
       <div class="done-actions">
-        <button type="button" @click="playPhrase">
+        <button type="button" class="play" @click="playPhrase">
           {{ t('session.playPhrase') }}
         </button>
         <button type="button" class="secondary" :disabled="!phrase.length" @click="download('midi')">
@@ -494,28 +504,40 @@ function isHighlighted(id: string) {
 }
 .top {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
   flex-wrap: wrap;
+}
+.top p {
+  margin: 0;
+}
+.who {
+  font-weight: 700;
+}
+.hint {
+  margin-left: auto !important;
   color: var(--muted);
+}
+.device-status {
+  font-weight: 700;
+}
+.device-status.warning,
+.log-error {
+  color: var(--danger);
+  font-weight: 700;
 }
 .start-error {
   padding: 1rem 1.25rem;
   border: 3px solid var(--danger);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   background: var(--surface);
   color: var(--danger);
-  font-weight: 600;
+  font-weight: 700;
 }
 .start-error .button {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-}
-.loading {
-  margin: 0 0 0.75rem;
-  font-size: 1.25rem;
-  font-weight: 700;
 }
 .phrase-row {
   display: flex;
@@ -523,30 +545,32 @@ function isHighlighted(id: string) {
   align-items: start;
   flex-wrap: wrap;
 }
-.phrase-row .phrase-area {
-  flex: 1 1 24rem;
+.phrase-area {
+  flex: 1 1 20rem;
+  min-width: 0;
 }
 .inputs {
   display: grid;
   gap: 0.5rem;
-  justify-items: stretch;
 }
-.camera-status {
-  font-weight: 600;
-}
-.camera-status.warning {
-  color: var(--danger);
-}
-.log-error {
-  color: var(--danger);
+.loading {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
   font-weight: 700;
 }
+
+/* Groups: the panels the highlight steps through first */
 .group {
-  padding: 1rem 1.25rem 1.25rem;
+  padding: 0.75rem 1.25rem 1.25rem;
+}
+/* Unlit groups sit on the room; lit ones take the global highlight (ink or neutral) */
+.group:not(.highlighted) {
+  background: transparent;
 }
 .group h2 {
   margin: 0 0 0.75rem;
-  font-size: 1.5rem;
+  font-size: 1.35rem;
+  font-weight: 800;
 }
 .options,
 .controls {
@@ -564,16 +588,37 @@ function isHighlighted(id: string) {
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 }
 .options.direct .option {
-  padding-left: 2.25rem;
+  padding: 1rem 1rem 1rem 2.25rem;
   font-size: 1.4rem;
 }
-.controls {
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-}
-.option,
-.control {
+.option {
   padding: 1rem 1rem 1rem 2.75rem;
   font-size: 1.6rem;
+  font-weight: 800;
+}
+/* Pads: the instrument. Unlit, white with a thick edge in their color; lit, filled with it */
+.pad {
+  border-width: 5px;
+  border-radius: var(--radius-pad);
+}
+.pad:not(.highlighted) {
+  border-color: var(--color);
+  background: var(--surface);
+  color: var(--color);
+}
+.option-bar {
+  height: 7rem;
+  margin-top: 0.5rem;
+}
+/* Controls: quieter than the pads, still large targets */
+.controls {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+.control {
+  padding: 0.6rem 0.75rem 0.6rem 2.5rem;
+  border-width: 3px;
+  border-radius: var(--radius-control);
+  font-size: 1.3rem;
   font-weight: 700;
 }
 /* Item markers sit in the left padding, so they never push the label around */
@@ -584,24 +629,25 @@ function isHighlighted(id: string) {
   left: 0.6rem;
   width: auto;
 }
-.option-bar {
-  height: 6rem;
-  margin-top: 0.5rem;
+.control .scan-marker {
+  top: 0.6rem;
 }
-/* An item inside a highlighted group keeps its own colors, so only one level looks active */
-.group.highlighted .scan-target:not(.highlighted) {
+/* Items inside a lit group keep their own look, so only one level looks active */
+.group.highlighted .control:not(.highlighted) {
   border-color: var(--surface);
   box-shadow: none;
   background: var(--surface);
-  color: var(--text);
+  color: var(--ink);
 }
-/* AI options in their own color: label, notes, a thick top edge and a light tint. The
-   highlighted option still turns black and yellow, the strongest cue on screen */
-.option.colored:not(.highlighted),
-.group.highlighted .option.colored:not(.highlighted) {
-  border-top: 0.6rem solid var(--color);
-  background: var(--tint);
+.group.highlighted .pad:not(.highlighted) {
+  box-shadow: none;
+  background: var(--surface);
   color: var(--color);
+}
+.group.highlighted .options.direct .option:not(.highlighted) {
+  box-shadow: none;
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .paused {
@@ -610,7 +656,7 @@ function isHighlighted(id: string) {
   display: grid;
   place-content: center;
   text-align: center;
-  background: rgb(244 241 234 / 0.96);
+  background: rgb(231 236 243 / 0.96);
   font-size: 1.5rem;
 }
 .paused-title {
@@ -618,17 +664,22 @@ function isHighlighted(id: string) {
   font-size: 3rem;
   font-weight: 800;
 }
+
+/* The end: the phrase the person made is the main thing on screen */
 .done {
-  padding: 1.5rem;
-  border: 3px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
 }
 .done h2 {
-  margin-top: 0;
+  margin: 0;
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.15;
 }
-.download-status {
-  min-height: 1.5em;
+.summary {
+  margin: 0;
+  font-size: 1.25rem;
   color: var(--muted);
 }
 .done-actions {
@@ -636,9 +687,18 @@ function isHighlighted(id: string) {
   gap: 1rem;
   flex-wrap: wrap;
 }
+.done-actions .play {
+  font-size: 1.25rem;
+  padding: 0.75rem 1.75rem;
+}
 .done-actions .button {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+}
+.download-status {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--muted);
 }
 </style>

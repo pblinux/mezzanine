@@ -54,13 +54,21 @@
     "melodyInstrument": "Instrumento de la melodía",
     "chordInstrument": "Instrumento de los acordes",
     "styleInstrument": "El del estilo: {instrument}",
-    "listenInstruments": "Escuchar los instrumentos"
+    "listenInstruments": "Escuchar los instrumentos",
+    "scanningState": "{seconds} s por elemento",
+    "highlightStyle": "Cómo se ilumina el elemento escaneado",
+    "highlightPad": "Se llena de su propio color, como un pad",
+    "highlightNeutral": "Negro y amarillo, igual para todos",
+    "musicState": "{options} opciones, {bars} compases, {instrument}",
+    "cameraOff": "Apagado",
+    "cameraOn": "{gesture}, configurado",
+    "cameraPending": "{gesture}, falta configurarlo"
   },
   "session": {
     "pageTitle": "Mezzanine · Sesión",
     "participant": "Participante {id}",
     "conditionAi": "IA",
-    "conditionDirect": "Directa",
+    "conditionDirect": "directa",
     "logErrors": "Falló {n} escritura del registro. Revisa la API. | Fallaron {n} escrituras del registro. Revisa la API.",
     "escHint": "Esc pausa",
     "startError": "No se pudo iniciar la sesión. Revisa que la API esté en marcha, vuelve atrás e inténtalo de nuevo.",
@@ -87,12 +95,14 @@
     "preparing": "Preparando el archivo…",
     "downloaded": "Descarga lista.",
     "downloadError": "No se pudo crear el archivo. Revisa la API.",
-    "generating": "Generando opciones nuevas…"
+    "generating": "Generando opciones nuevas…",
+    "who": "Participante {id}, condición {condition}",
+    "forParticipant": "para el participante {id}"
   },
   "phrase": {
     "heading": "Tu frase",
-    "barOf": "compás {bar} de {total}",
-    "barsDone": "{total} compases listos",
+    "barOf": "Compás {bar} de {total}",
+    "barsDone": "Los {total} compases listos",
     "empty": "Todavía nada. Elige una opción para empezar.",
     "barAria": "Compás {n}: {notes}"
   },
@@ -155,7 +165,7 @@
     "preview": "Vista previa de la cámara",
     "meter": "Intensidad del gesto",
     "meterValue": "{score}%",
-    "meterValueThreshold": "{score}% · umbral {threshold}%",
+    "meterValueThreshold": "{score}%, umbral {threshold}%",
     "start": "Empezar calibración",
     "rest": "Mantén la cara relajada… {n}",
     "gesture": "Ahora: {gesture}, y sostenlo… {n}",
@@ -208,7 +218,10 @@
       "highTom": "Tom agudo",
       "midTom": "Tom medio",
       "lowTom": "Tom grave"
-    }
+    },
+    "stateOff": "Sin usar",
+    "stateSwitch": "como pulsador",
+    "stateMusic": "toca la música"
   },
   "gestureMonitor": {
     "heading": "Pulsador por cámara",
@@ -249,6 +262,6 @@
     "counted": "contó",
     "tooSoon": "ignorada, solo {ms} ms después de la anterior",
     "busy": "ignorada, todavía se procesa la elección anterior",
-    "count": "Pulsaciones: {presses} · ignoradas: {ignored}"
+    "count": "Pulsaciones: {presses}. Ignoradas: {ignored}."
   }
 }

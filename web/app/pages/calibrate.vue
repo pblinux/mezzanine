@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
 <template>
   <main class="calibrate" @pointerdown="onPointer">
     <header class="top">
-      <span><strong>{{ t('session.participant', { id: settings.participant }) }}</strong> · {{ t('calibrate.header') }}</span>
+      <span><strong>{{ t('calibrate.header') }}</strong> {{ t('session.forParticipant', { id: settings.participant }) }}</span>
       <span class="hint">{{ t('calibrate.escBack') }}</span>
     </header>
 
@@ -237,7 +237,7 @@ h1 {
   max-width: 40rem;
   padding: 1.5rem;
   border: 3px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   background: var(--surface);
 }
 dl {

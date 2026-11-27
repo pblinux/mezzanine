@@ -35,6 +35,8 @@ export interface Settings {
   /** Play drums under the melody (off by default: extra sound can overwhelm some people). */
   drums: boolean
   voice: boolean
+  /** How the scanned item lights up: filled with its own color, or black and yellow. */
+  highlightStyle: 'pad' | 'neutral'
   /** Latest reaction-time calibration; only valid for the participant it was measured with. */
   calibration: Calibration | null
   /** A facial gesture read by the camera also works as the switch. */
@@ -79,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   accompaniment: true,
   drums: false,
   voice: true,
+  highlightStyle: 'pad',
   calibration: null,
   cameraEnabled: false,
   cameraGesture: 'mouth',

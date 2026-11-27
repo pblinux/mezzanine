@@ -121,7 +121,7 @@ onBeforeUnmount(() => {
 <template>
   <main class="camera">
     <header class="top">
-      <span><strong>{{ t('session.participant', { id: settings.participant }) }}</strong> · {{ t('camera.header') }}</span>
+      <span><strong>{{ t('camera.header') }}</strong> {{ t('session.forParticipant', { id: settings.participant }) }}</span>
       <span class="hint">{{ t('calibrate.escBack') }}</span>
     </header>
 
@@ -255,7 +255,7 @@ h1 {
 .preview {
   width: 100%;
   border: 4px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   background: #000;
   transform: scaleX(-1); /* a mirror, as people expect to see themselves */
 }
@@ -264,7 +264,7 @@ h1 {
   gap: 0.75rem;
   padding: 1.25rem;
   border: 3px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   background: var(--surface);
 }
 .meter-label {

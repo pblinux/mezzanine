@@ -54,13 +54,21 @@
     "melodyInstrument": "Melody instrument",
     "chordInstrument": "Chord instrument",
     "styleInstrument": "The style's: {instrument}",
-    "listenInstruments": "Listen to the instruments"
+    "listenInstruments": "Listen to the instruments",
+    "scanningState": "{seconds} s per item",
+    "highlightStyle": "How the scanned item lights up",
+    "highlightPad": "It fills with its own color, like a pad",
+    "highlightNeutral": "Black and yellow, the same for every item",
+    "musicState": "{options} options, {bars} bars, {instrument}",
+    "cameraOff": "Off",
+    "cameraOn": "{gesture}, set up",
+    "cameraPending": "{gesture}, needs setting up"
   },
   "session": {
     "pageTitle": "Mezzanine · Session",
     "participant": "Participant {id}",
     "conditionAi": "AI",
-    "conditionDirect": "Direct",
+    "conditionDirect": "direct",
     "logErrors": "{n} log write failed. Check the API. | {n} log writes failed. Check the API.",
     "escHint": "Esc pauses",
     "startError": "Couldn't start the session. Check that the API is running, then go back and try again.",
@@ -87,12 +95,14 @@
     "preparing": "Preparing the file…",
     "downloaded": "Download ready.",
     "downloadError": "Couldn't create the file. Check the API.",
-    "generating": "Generating new options…"
+    "generating": "Generating new options…",
+    "who": "Participant {id}, {condition} condition",
+    "forParticipant": "for participant {id}"
   },
   "phrase": {
     "heading": "Your phrase",
-    "barOf": "bar {bar} of {total}",
-    "barsDone": "{total} bars done",
+    "barOf": "Bar {bar} of {total}",
+    "barsDone": "All {total} bars done",
     "empty": "Nothing yet. Choose an option to start.",
     "barAria": "Bar {n}: {notes}"
   },
@@ -155,7 +165,7 @@
     "preview": "Camera preview",
     "meter": "Gesture strength",
     "meterValue": "{score}%",
-    "meterValueThreshold": "{score}% · threshold {threshold}%",
+    "meterValueThreshold": "{score}%, threshold {threshold}%",
     "start": "Start calibration",
     "rest": "Keep your face relaxed… {n}",
     "gesture": "Now: {gesture}, and hold it… {n}",
@@ -208,7 +218,10 @@
       "highTom": "High tom",
       "midTom": "Mid tom",
       "lowTom": "Low tom"
-    }
+    },
+    "stateOff": "Not in use",
+    "stateSwitch": "as the switch",
+    "stateMusic": "plays the music"
   },
   "gestureMonitor": {
     "heading": "Camera switch",
@@ -249,6 +262,6 @@
     "counted": "counted",
     "tooSoon": "ignored, only {ms} ms after the previous press",
     "busy": "ignored, the last choice is still being handled",
-    "count": "Presses: {presses} · ignored: {ignored}"
+    "count": "Presses: {presses}. Ignored: {ignored}."
   }
 }

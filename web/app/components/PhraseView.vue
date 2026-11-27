@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// The phrase as a tape of bar slots: chosen bars in the color of the pad they came from, and
+// empty slots for the bars still to come, so the progress is visible at a glance
 import { totalSteps, type NoteEvent } from '~/utils/music'
 
 const props = defineProps<{
@@ -7,6 +9,8 @@ const props = defineProps<{
   phraseLength: number
   /** Color number (1–4) of each bar, from the option it was chosen from; none for plain bars. */
   barColors?: number[]
+  /** The finished phrase, at the end of the session: larger, with no slots or progress left. */
+  final?: boolean
 }>()
 
 const { t } = useI18n()
@@ -35,66 +39,103 @@ const bars = computed(() => {
   if (bar.length) result.push(bar)
   return result
 })
+
+/** Empty slots up to the phrase length (none once the person goes past it). */
+const emptySlots = computed(() => (props.final ? 0 : Math.max(0, props.phraseLength - bars.value.length)))
 </script>
 
 <template>
-  <section class="phrase" aria-labelledby="phrase-heading">
-    <h2 id="phrase-heading">
-      {{ t('phrase.heading') }}
-      <span class="progress">
-        · {{ currentBar ? t('phrase.barOf', { bar: currentBar, total: phraseLength }) : t('phrase.barsDone', { total: phraseLength }) }}
-      </span>
-    </h2>
-    <p v-if="!events.length" class="empty">
-      {{ t('phrase.empty') }}
-    </p>
-    <ol v-else class="bars">
+  <section class="phrase" :class="{ final }" aria-labelledby="phrase-heading">
+    <div class="heading">
+      <h2 id="phrase-heading">
+        {{ t('phrase.heading') }}
+      </h2>
+      <p v-if="!final" class="progress">
+        {{ currentBar ? t('phrase.barOf', { bar: currentBar, total: phraseLength }) : t('phrase.barsDone', { total: phraseLength }) }}
+      </p>
+    </div>
+    <ol class="tape">
       <li
         v-for="(bar, i) in bars"
         :key="i"
-        class="bar"
+        class="slot filled"
         :class="barColors?.[i] ? `colored color-${barColors[i]}` : ''"
         :aria-label="t('phrase.barAria', { n: i + 1, notes: describe(bar) })"
       >
         <BarView :events="bar" :steps="barLength" />
+      </li>
+      <li
+        v-for="n in emptySlots"
+        :key="`empty-${n}`"
+        class="slot empty"
+        :class="{ next: n === 1 }"
+        aria-hidden="true"
+      >
+        <span class="slot-number">{{ bars.length + n }}</span>
       </li>
     </ol>
   </section>
 </template>
 
 <style scoped>
-.phrase h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.25rem;
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.heading h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
 }
 .progress {
-  font-weight: 400;
-  color: var(--muted);
-}
-.empty {
   margin: 0;
-  font-size: 1.25rem;
   color: var(--muted);
 }
-.bars {
-  display: flex;
-  flex-wrap: wrap;
+.tape {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.bar.colored {
+.slot {
+  display: grid;
+  place-items: center;
+  height: 4.5rem;
+  padding: 0.35rem;
+  border: 3px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.slot.colored {
   border-color: var(--color);
-  background: var(--tint);
   color: var(--color);
 }
-.bar {
-  width: 9rem;
-  height: 4rem;
-  padding: 0.25rem;
-  border: 2px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--surface);
+/* Bars still to come: dashed and numbered; the next one is darker */
+.slot.empty {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+}
+.slot.empty.next {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.slot-number {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.final .tape {
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+.final .slot {
+  height: 7rem;
+}
+.final .heading h2 {
+  font-size: 2rem;
 }
 </style>

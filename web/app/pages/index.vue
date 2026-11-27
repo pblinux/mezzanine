@@ -150,315 +150,360 @@ function listenToInstruments() {
   })
 }
 
+// Each collapsed section says what it is set to, so the facilitator can check without opening it
+const musicState = computed(() => {
+  const { melody } = instrumentsFor(settings.value.style, { melody: settings.value.melodyInstrument, chords: settings.value.chordInstrument })
+  return t('setup.musicState', { options: settings.value.candidates, bars: settings.value.phraseLength, instrument: t(`instruments.${melody}`) })
+})
+const cameraState = computed(() => {
+  if (!settings.value.cameraEnabled) return t('setup.cameraOff')
+  const gesture = t(`gestures.${settings.value.cameraGesture}`)
+  return cameraCalibration.value ? t('setup.cameraOn', { gesture }) : t('setup.cameraPending', { gesture })
+})
+const midiState = computed(() => {
+  if (!usesMidi.value) return t('midi.stateOff')
+  const uses = [settings.value.midiInput && t('midi.stateSwitch'), settings.value.midiOutputId && t('midi.stateMusic')].filter(Boolean)
+  const text = uses.join(', ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+})
+
 // The language applies right away, so remember it right away too
 watch(() => settings.value.locale, save)
 </script>
 
 <template>
   <main class="setup">
-    <h1>Mezzanine</h1>
-    <div class="brand-stripe title-stripe" aria-hidden="true">
-      <span /><span /><span /><span />
-    </div>
-    <p class="intro">
-      {{ t('setup.intro') }}
-    </p>
+    <form class="layout" @submit.prevent="start">
+      <div class="essentials">
+        <header class="masthead">
+          <h1>Mezzanine</h1>
+          <p class="intro">
+            {{ t('setup.intro') }}
+          </p>
+        </header>
 
-    <p v-if="serverConfig?.public_demo" class="notice">
-      {{ t('setup.publicDemo') }}
-    </p>
-
-    <p v-if="loadError" class="error" role="alert">
-      {{ loadError }}
-    </p>
-    <p v-else role="status" class="status">
-      {{ audio.ready.value ? t('setup.ready') : t('setup.loading') }}
-    </p>
-
-    <form @submit.prevent="start">
-      <label class="language">
-        {{ t('setup.language') }}
-        <select v-model="settings.locale">
-          <option value="es" lang="es">Español</option>
-          <option value="en" lang="en">English</option>
-        </select>
-      </label>
-
-      <fieldset>
-        <legend>{{ t('setup.session') }}</legend>
-        <label>
-          {{ t('setup.participant') }}
-          <input
-            v-model.trim="settings.participant"
-            required
-            :pattern="participantPattern"
-            autocomplete="off"
-            aria-describedby="participant-help"
-          >
-        </label>
-        <p id="participant-help" class="help">
-          {{ t('setup.participantHelp') }}
+        <p v-if="serverConfig?.public_demo" class="notice">
+          {{ t('setup.publicDemo') }}
+        </p>
+        <p v-if="loadError" class="error" role="alert">
+          {{ loadError }}
+        </p>
+        <p v-else role="status" class="status">
+          {{ audio.ready.value ? t('setup.ready') : t('setup.loading') }}
         </p>
 
-        <div role="radiogroup" aria-labelledby="condition-label" class="radios">
-          <span id="condition-label">{{ t('setup.condition') }}</span>
-          <label><input v-model="settings.condition" type="radio" value="ai"> {{ t('setup.conditionAi') }}</label>
-          <label><input v-model="settings.condition" type="radio" value="direct"> {{ t('setup.conditionDirect') }}</label>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>{{ t('setup.scanning') }}</legend>
-        <label>
-          {{ t('setup.scanTime') }}
-          <input v-model.number="scanSeconds" type="number" min="0.5" max="10" step="0.1" required>
+        <label class="language">
+          {{ t('setup.language') }}
+          <select v-model="settings.locale">
+            <option value="es" lang="es">Español</option>
+            <option value="en" lang="en">English</option>
+          </select>
         </label>
-        <div class="calibration">
-          <p v-if="calibration" class="help-inline">
-            {{ t('setup.calibrated', {
-              p90: (calibration.p90Ms / 1000).toFixed(1),
-              suggested: (calibration.suggestedMs / 1000).toFixed(1),
-            }) }}
+
+        <fieldset class="session">
+          <legend>{{ t('setup.session') }}</legend>
+          <label>
+            {{ t('setup.participant') }}
+            <input
+              v-model.trim="settings.participant"
+              required
+              :pattern="participantPattern"
+              autocomplete="off"
+              aria-describedby="participant-help"
+            >
+          </label>
+          <p id="participant-help" class="help">
+            {{ t('setup.participantHelp') }}
           </p>
-          <p v-else class="help-inline">
-            {{ t('setup.notCalibrated') }}
+
+          <div role="radiogroup" aria-labelledby="condition-label" class="radios">
+            <span id="condition-label">{{ t('setup.condition') }}</span>
+            <label><input v-model="settings.condition" type="radio" value="ai"> {{ t('setup.conditionAi') }}</label>
+            <label><input v-model="settings.condition" type="radio" value="direct"> {{ t('setup.conditionDirect') }}</label>
+          </div>
+
+          <label>
+            {{ t('setup.style') }}
+            <select v-model="settings.style" aria-describedby="style-help">
+              <option value="folk">{{ t('setup.styleFolk') }}</option>
+              <option value="pop">{{ t('setup.stylePop') }}</option>
+              <option value="chorale">{{ t('setup.styleChorale') }}</option>
+            </select>
+          </label>
+          <p id="style-help" class="help">
+            {{ t('setup.styleHelp') }}
           </p>
-          <button type="button" class="secondary" :disabled="!canPrepare" @click="calibrate">
-            {{ calibration ? t('setup.calibrateAgain') : t('setup.calibrate') }}
+        </fieldset>
+
+        <p v-if="canPrepare && !cameraReady" class="help-inline warning" role="status">
+          {{ t('setup.cameraNeeded') }}
+        </p>
+        <div class="actions">
+          <button type="submit" class="start" :disabled="!canStart">
+            {{ t('setup.start') }}
+          </button>
+          <button type="button" class="secondary" @click="resetDefaults">
+            {{ t('setup.reset') }}
           </button>
         </div>
-        <label>
-          {{ t('setup.ignoreRepeat') }}
-          <input v-model.number="settings.ignoreRepeatMs" type="number" min="0" max="2000" step="50" required>
-        </label>
-        <label>
-          {{ t('setup.itemLoops') }}
-          <input v-model.number="settings.itemLoops" type="number" min="1" max="5" required>
-        </label>
-        <label class="checkbox">
-          <input v-model="settings.voice" type="checkbox" :disabled="!speech.supported">
-          {{ t('setup.voice') }}
-        </label>
-      </fieldset>
+      </div>
 
-      <fieldset>
-        <legend>{{ t('setup.cameraLegend') }}</legend>
-        <label class="checkbox">
-          <input v-model="settings.cameraEnabled" type="checkbox" aria-describedby="camera-privacy">
-          {{ t('setup.camera') }}
-        </label>
-        <p id="camera-privacy" class="help-inline">
-          {{ t('setup.cameraPrivacy') }}
-        </p>
-        <template v-if="settings.cameraEnabled">
+      <div class="details">
+        <details class="section">
+          <summary>
+            <span class="section-title">{{ t('setup.scanning') }}</span>
+            <span class="section-state">{{ t('setup.scanningState', { seconds: scanSeconds }) }}</span>
+          </summary>
+          <div class="section-body">
           <label>
-            {{ t('setup.gesture') }}
-            <select v-model="settings.cameraGesture">
-              <option v-for="gesture in GESTURES" :key="gesture" :value="gesture">
-                {{ t(`gestures.${gesture}`) }}
-              </option>
-            </select>
-          </label>
-          <label class="checkbox">
-            <input v-model="settings.cameraPreview" type="checkbox">
-            {{ t('setup.cameraPreview') }}
-          </label>
-          <label>
-            {{ t('setup.holdMs') }}
-            <input v-model.number="settings.cameraHoldMs" type="number" min="150" max="3000" step="50" required>
+            {{ t('setup.scanTime') }}
+            <input v-model.number="scanSeconds" type="number" min="0.5" max="10" step="0.1" required>
           </label>
           <div class="calibration">
-            <p v-if="cameraCalibration" class="help-inline">
-              {{ t('setup.cameraCalibrated', { threshold: Math.round(cameraCalibration.threshold * 100) }) }}
+            <p v-if="calibration" class="help-inline">
+              {{ t('setup.calibrated', {
+                p90: (calibration.p90Ms / 1000).toFixed(1),
+                suggested: (calibration.suggestedMs / 1000).toFixed(1),
+              }) }}
             </p>
-            <p v-else class="help-inline" :class="{ warning: participantValid }">
-              {{ t('setup.cameraNotCalibrated') }}
+            <p v-else class="help-inline">
+              {{ t('setup.notCalibrated') }}
             </p>
-            <button type="button" class="secondary" :disabled="!canPrepare" @click="setUpCamera">
-              {{ t('setup.cameraSetup') }}
+            <button type="button" class="secondary" :disabled="!canPrepare" @click="calibrate">
+              {{ calibration ? t('setup.calibrateAgain') : t('setup.calibrate') }}
             </button>
           </div>
-        </template>
-      </fieldset>
-
-      <fieldset>
-        <legend>{{ t('midi.legend') }}</legend>
-        <p class="help-inline">
-          {{ t('midi.intro') }}
-        </p>
-        <p v-if="midi.status.value === 'unsupported'" class="help-inline warning">
-          {{ t('midi.unsupported') }}
-        </p>
-        <template v-else-if="midi.status.value !== 'ready'">
-          <p v-if="midi.status.value === 'denied'" class="help-inline warning" role="status">
-            {{ t('midi.denied') }}
-          </p>
-          <div>
-            <button type="button" class="secondary" :disabled="midi.status.value === 'connecting'" @click="midi.connect()">
-              {{ t('midi.connect') }}
-            </button>
-          </div>
-        </template>
-        <template v-else>
-          <p class="help-inline" role="status">
-            {{ midiDevices ? t('midi.found', { devices: midiDevices }) : t('midi.none') }}
-          </p>
-          <label class="checkbox">
-            <input v-model="settings.midiInput" type="checkbox">
-            {{ t('midi.input') }}
+          <label>
+            {{ t('setup.ignoreRepeat') }}
+            <input v-model.number="settings.ignoreRepeatMs" type="number" min="0" max="2000" step="50" required>
           </label>
-          <label v-if="settings.midiInput">
-            {{ t('midi.inputDevice') }}
-            <select v-model="settings.midiInputId">
-              <option value="">{{ t('midi.anyDevice') }}</option>
-              <option v-for="port in midi.inputs.value" :key="port.id" :value="port.id">
-                {{ port.name }}
+          <label>
+            {{ t('setup.itemLoops') }}
+            <input v-model.number="settings.itemLoops" type="number" min="1" max="5" required>
+          </label>
+          <label class="checkbox">
+            <input v-model="settings.voice" type="checkbox" :disabled="!speech.supported">
+            {{ t('setup.voice') }}
+          </label>
+          <div role="radiogroup" aria-labelledby="highlight-label" class="radios">
+            <span id="highlight-label">{{ t('setup.highlightStyle') }}</span>
+            <label><input v-model="settings.highlightStyle" type="radio" value="pad"> {{ t('setup.highlightPad') }}</label>
+            <label><input v-model="settings.highlightStyle" type="radio" value="neutral"> {{ t('setup.highlightNeutral') }}</label>
+          </div>
+          </div>
+        </details>
+
+        <details class="section">
+          <summary>
+            <span class="section-title">{{ t('setup.music') }}</span>
+            <span class="section-state">{{ musicState }}</span>
+          </summary>
+          <div class="section-body">
+          <label>
+            {{ t('setup.candidates') }}
+            <select v-model.number="settings.candidates">
+              <option
+                v-for="n in [2, 3, 4]"
+                :key="n"
+                :value="n"
+              >
+                {{ n }}
               </option>
             </select>
           </label>
           <label>
-            {{ t('midi.output') }}
-            <select v-model="settings.midiOutputId" aria-describedby="midi-output-help">
-              <option value="">{{ t('midi.thisComputer') }}</option>
-              <option v-for="port in midi.outputs.value" :key="port.id" :value="port.id">
-                {{ port.name }}
+            {{ t('setup.notes') }}
+            <select v-model="settings.scale" aria-describedby="scale-help">
+              <option value="any">{{ t('setup.scaleAny') }}</option>
+              <option value="major">{{ t('setup.scaleMajor') }}</option>
+              <option value="pentatonic">{{ t('setup.scalePentatonic') }}</option>
+            </select>
+          </label>
+          <p id="scale-help" class="help">
+            {{ t('setup.scaleHelp') }}
+          </p>
+          <label>
+            {{ t('setup.phraseLength') }}
+            <select v-model.number="settings.phraseLength" aria-describedby="phrase-help">
+              <option :value="4">4</option>
+              <option :value="8">8</option>
+            </select>
+          </label>
+          <p id="phrase-help" class="help">
+            {{ t('setup.phraseHelp') }}
+          </p>
+          <label>
+            {{ t('setup.melodyInstrument') }}
+            <select v-model="settings.melodyInstrument">
+              <option :value="null">{{ t('setup.styleInstrument', { instrument: t(`instruments.${styleInstruments.melody}`) }) }}</option>
+              <option v-for="name in INSTRUMENT_NAMES" :key="name" :value="name">
+                {{ t(`instruments.${name}`) }}
               </option>
             </select>
           </label>
-          <template v-if="settings.midiOutputId">
-            <p id="midi-output-help" class="help">
-              {{ t('midi.outputHelp') }}
-            </p>
-            <label v-for="part in MIDI_PARTS" :key="part">
-              {{ t(`midi.part.${part}`) }}
-              <select v-model.number="settings.midiChannels[part]">
-                <option :value="0">{{ t('midi.thisComputer') }}</option>
-                <option v-for="channel in 16" :key="channel" :value="channel">
-                  {{ t('midi.channel', { n: channel }) }}
+          <label class="checkbox">
+            <input v-model="settings.accompaniment" type="checkbox">
+            {{ t('setup.accompaniment') }}
+          </label>
+          <label v-if="settings.accompaniment">
+            {{ t('setup.chordInstrument') }}
+            <select v-model="settings.chordInstrument">
+              <option :value="null">{{ t('setup.styleInstrument', { instrument: t(`instruments.${styleInstruments.chords}`) }) }}</option>
+              <option v-for="name in INSTRUMENT_NAMES" :key="name" :value="name">
+                {{ t(`instruments.${name}`) }}
+              </option>
+            </select>
+          </label>
+          <div>
+            <button type="button" class="secondary" :disabled="!audio.ready.value" @click="listenToInstruments">
+              {{ t('setup.listenInstruments') }}
+            </button>
+          </div>
+          <label class="checkbox">
+            <input v-model="settings.drums" type="checkbox">
+            {{ t('setup.drums') }}
+          </label>
+          <label>
+            {{ t('setup.tempo') }}
+            <input v-model.number="settings.bpm" type="number" min="40" max="200" required>
+          </label>
+          </div>
+        </details>
+
+        <details class="section" :open="settings.cameraEnabled && !cameraCalibration">
+          <summary>
+            <span class="section-title">{{ t('setup.cameraLegend') }}</span>
+            <span class="section-state" :class="{ warning: settings.cameraEnabled && !cameraCalibration }">{{ cameraState }}</span>
+          </summary>
+          <div class="section-body">
+          <label class="checkbox">
+            <input v-model="settings.cameraEnabled" type="checkbox" aria-describedby="camera-privacy">
+            {{ t('setup.camera') }}
+          </label>
+          <p id="camera-privacy" class="help-inline">
+            {{ t('setup.cameraPrivacy') }}
+          </p>
+          <template v-if="settings.cameraEnabled">
+            <label>
+              {{ t('setup.gesture') }}
+              <select v-model="settings.cameraGesture">
+                <option v-for="gesture in GESTURES" :key="gesture" :value="gesture">
+                  {{ t(`gestures.${gesture}`) }}
                 </option>
               </select>
             </label>
-            <fieldset v-if="settings.midiChannels.drums" class="drum-map">
-              <legend>{{ t('midi.drumMap') }}</legend>
-              <p class="help-inline">
-                {{ t('midi.drumMapHelp') }}
+            <label class="checkbox">
+              <input v-model="settings.cameraPreview" type="checkbox">
+              {{ t('setup.cameraPreview') }}
+            </label>
+            <label>
+              {{ t('setup.holdMs') }}
+              <input v-model.number="settings.cameraHoldMs" type="number" min="150" max="3000" step="50" required>
+            </label>
+            <div class="calibration">
+              <p v-if="cameraCalibration" class="help-inline">
+                {{ t('setup.cameraCalibrated', { threshold: Math.round(cameraCalibration.threshold * 100) }) }}
               </p>
-              <div v-for="sound in DRUM_SOUND_NAMES" :key="sound" class="drum-row">
-                <label :for="`drum-${sound}`">{{ t(`midi.drum.${sound}`) }}</label>
-                <input :id="`drum-${sound}`" v-model.number="settings.midiDrumMap[sound]" type="number" min="0" max="127" required>
-                <button type="button" class="secondary" :aria-pressed="learning === sound" @click="learnDrum(sound)">
-                  {{ learning === sound ? t('midi.learning') : t('midi.learn') }}
-                </button>
-                <button type="button" class="secondary" @click="tryDrum(sound)">
-                  {{ t('midi.tryDrum') }}
-                </button>
-              </div>
-              <p class="sr-only" aria-live="polite">
-                {{ learning ? t('midi.learningFor', { sound: t(`midi.drum.${learning}`) }) : '' }}
+              <p v-else class="help-inline" :class="{ warning: participantValid }">
+                {{ t('setup.cameraNotCalibrated') }}
               </p>
-              <div>
-                <button type="button" class="secondary" @click="resetDrumMap">
-                  {{ t('midi.resetDrumMap') }}
-                </button>
-              </div>
-            </fieldset>
+              <button type="button" class="secondary" :disabled="!canPrepare" @click="setUpCamera">
+                {{ t('setup.cameraSetup') }}
+              </button>
+            </div>
           </template>
-        </template>
-      </fieldset>
+          </div>
+        </details>
 
-      <fieldset>
-        <legend>{{ t('setup.music') }}</legend>
-        <label>
-          {{ t('setup.candidates') }}
-          <select v-model.number="settings.candidates">
-            <option
-              v-for="n in [2, 3, 4]"
-              :key="n"
-              :value="n"
-            >
-              {{ n }}
-            </option>
-          </select>
-        </label>
-        <label>
-          {{ t('setup.style') }}
-          <select v-model="settings.style" aria-describedby="style-help">
-            <option value="folk">{{ t('setup.styleFolk') }}</option>
-            <option value="pop">{{ t('setup.stylePop') }}</option>
-            <option value="chorale">{{ t('setup.styleChorale') }}</option>
-          </select>
-        </label>
-        <p id="style-help" class="help">
-          {{ t('setup.styleHelp') }}
-        </p>
-        <label>
-          {{ t('setup.notes') }}
-          <select v-model="settings.scale" aria-describedby="scale-help">
-            <option value="any">{{ t('setup.scaleAny') }}</option>
-            <option value="major">{{ t('setup.scaleMajor') }}</option>
-            <option value="pentatonic">{{ t('setup.scalePentatonic') }}</option>
-          </select>
-        </label>
-        <p id="scale-help" class="help">
-          {{ t('setup.scaleHelp') }}
-        </p>
-        <label>
-          {{ t('setup.phraseLength') }}
-          <select v-model.number="settings.phraseLength" aria-describedby="phrase-help">
-            <option :value="4">4</option>
-            <option :value="8">8</option>
-          </select>
-        </label>
-        <p id="phrase-help" class="help">
-          {{ t('setup.phraseHelp') }}
-        </p>
-        <label>
-          {{ t('setup.melodyInstrument') }}
-          <select v-model="settings.melodyInstrument">
-            <option :value="null">{{ t('setup.styleInstrument', { instrument: t(`instruments.${styleInstruments.melody}`) }) }}</option>
-            <option v-for="name in INSTRUMENT_NAMES" :key="name" :value="name">
-              {{ t(`instruments.${name}`) }}
-            </option>
-          </select>
-        </label>
-        <label class="checkbox">
-          <input v-model="settings.accompaniment" type="checkbox">
-          {{ t('setup.accompaniment') }}
-        </label>
-        <label v-if="settings.accompaniment">
-          {{ t('setup.chordInstrument') }}
-          <select v-model="settings.chordInstrument">
-            <option :value="null">{{ t('setup.styleInstrument', { instrument: t(`instruments.${styleInstruments.chords}`) }) }}</option>
-            <option v-for="name in INSTRUMENT_NAMES" :key="name" :value="name">
-              {{ t(`instruments.${name}`) }}
-            </option>
-          </select>
-        </label>
-        <div>
-          <button type="button" class="secondary" :disabled="!audio.ready.value" @click="listenToInstruments">
-            {{ t('setup.listenInstruments') }}
-          </button>
-        </div>
-        <label class="checkbox">
-          <input v-model="settings.drums" type="checkbox">
-          {{ t('setup.drums') }}
-        </label>
-        <label>
-          {{ t('setup.tempo') }}
-          <input v-model.number="settings.bpm" type="number" min="40" max="200" required>
-        </label>
-      </fieldset>
-
-      <p v-if="canPrepare && !cameraReady" class="help-inline warning" role="status">
-        {{ t('setup.cameraNeeded') }}
-      </p>
-      <div class="actions">
-        <button type="submit" :disabled="!canStart">
-          {{ t('setup.start') }}
-        </button>
-        <button type="button" class="secondary" @click="resetDefaults">
-          {{ t('setup.reset') }}
-        </button>
+        <details class="section">
+          <summary>
+            <span class="section-title">{{ t('midi.legend') }}</span>
+            <span class="section-state">{{ midiState }}</span>
+          </summary>
+          <div class="section-body">
+          <p class="help-inline">
+            {{ t('midi.intro') }}
+          </p>
+          <p v-if="midi.status.value === 'unsupported'" class="help-inline warning">
+            {{ t('midi.unsupported') }}
+          </p>
+          <template v-else-if="midi.status.value !== 'ready'">
+            <p v-if="midi.status.value === 'denied'" class="help-inline warning" role="status">
+              {{ t('midi.denied') }}
+            </p>
+            <div>
+              <button type="button" class="secondary" :disabled="midi.status.value === 'connecting'" @click="midi.connect()">
+                {{ t('midi.connect') }}
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <p class="help-inline" role="status">
+              {{ midiDevices ? t('midi.found', { devices: midiDevices }) : t('midi.none') }}
+            </p>
+            <label class="checkbox">
+              <input v-model="settings.midiInput" type="checkbox">
+              {{ t('midi.input') }}
+            </label>
+            <label v-if="settings.midiInput">
+              {{ t('midi.inputDevice') }}
+              <select v-model="settings.midiInputId">
+                <option value="">{{ t('midi.anyDevice') }}</option>
+                <option v-for="port in midi.inputs.value" :key="port.id" :value="port.id">
+                  {{ port.name }}
+                </option>
+              </select>
+            </label>
+            <label>
+              {{ t('midi.output') }}
+              <select v-model="settings.midiOutputId" aria-describedby="midi-output-help">
+                <option value="">{{ t('midi.thisComputer') }}</option>
+                <option v-for="port in midi.outputs.value" :key="port.id" :value="port.id">
+                  {{ port.name }}
+                </option>
+              </select>
+            </label>
+            <template v-if="settings.midiOutputId">
+              <p id="midi-output-help" class="help">
+                {{ t('midi.outputHelp') }}
+              </p>
+              <label v-for="part in MIDI_PARTS" :key="part">
+                {{ t(`midi.part.${part}`) }}
+                <select v-model.number="settings.midiChannels[part]">
+                  <option :value="0">{{ t('midi.thisComputer') }}</option>
+                  <option v-for="channel in 16" :key="channel" :value="channel">
+                    {{ t('midi.channel', { n: channel }) }}
+                  </option>
+                </select>
+              </label>
+              <fieldset v-if="settings.midiChannels.drums" class="drum-map">
+                <legend>{{ t('midi.drumMap') }}</legend>
+                <p class="help-inline">
+                  {{ t('midi.drumMapHelp') }}
+                </p>
+                <div v-for="sound in DRUM_SOUND_NAMES" :key="sound" class="drum-row">
+                  <label :for="`drum-${sound}`">{{ t(`midi.drum.${sound}`) }}</label>
+                  <input :id="`drum-${sound}`" v-model.number="settings.midiDrumMap[sound]" type="number" min="0" max="127" required>
+                  <button type="button" class="secondary" :aria-pressed="learning === sound" @click="learnDrum(sound)">
+                    {{ learning === sound ? t('midi.learning') : t('midi.learn') }}
+                  </button>
+                  <button type="button" class="secondary" @click="tryDrum(sound)">
+                    {{ t('midi.tryDrum') }}
+                  </button>
+                </div>
+                <p class="sr-only" aria-live="polite">
+                  {{ learning ? t('midi.learningFor', { sound: t(`midi.drum.${learning}`) }) : '' }}
+                </p>
+                <div>
+                  <button type="button" class="secondary" @click="resetDrumMap">
+                    {{ t('midi.resetDrumMap') }}
+                  </button>
+                </div>
+              </fieldset>
+            </template>
+          </template>
+          </div>
+        </details>
       </div>
     </form>
   </main>
@@ -466,69 +511,88 @@ watch(() => settings.value.locale, save)
 
 <style scoped>
 .setup {
-  max-width: 40rem;
+  max-width: 78rem;
   margin: 0 auto;
-  padding: 2rem 1rem 4rem;
+  padding: 2.5rem 1.5rem 4rem;
 }
-h1 {
-  margin: 0 0 0.5rem;
-  font-size: 2.5rem;
+/* Two columns on wide screens: what every session needs on the left, details on the right */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
 }
-.title-stripe {
-  max-width: 12rem;
-  margin-bottom: 1rem;
+@media (min-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    gap: 3rem;
+  }
+  .essentials {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+.essentials {
+  display: grid;
+  gap: 1.25rem;
+}
+.masthead h1 {
+  margin: 0;
+  font-size: 3.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 .intro {
-  margin-top: 0;
-  font-size: 1.15rem;
+  margin: 0.75rem 0 0;
+  max-width: 34ch;
+  font-size: 1.2rem;
 }
 .status {
+  margin: 0;
   color: var(--muted);
 }
-.notice {
+.notice,
+.error {
+  margin: 0;
   padding: 0.75rem 1rem;
   border: 3px solid var(--accent);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   background: var(--surface);
 }
 .error {
-  padding: 0.75rem 1rem;
-  border: 3px solid var(--danger);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-color: var(--danger);
   color: var(--danger);
-  font-weight: 600;
+  font-weight: 700;
+}
+.language {
+  max-width: 14rem;
 }
 fieldset {
   display: grid;
   gap: 1rem;
-  margin: 0 0 1.5rem;
+  margin: 0;
   padding: 1rem 1.25rem 1.25rem;
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-panel);
   background: var(--surface);
 }
 legend {
   padding: 0 0.5rem;
-  font-weight: 700;
-  font-size: 1.1rem;
+  font-weight: 800;
+  font-size: 1.15rem;
 }
-/* Each section gets a color from the option palette, as a thick top edge (decorative) */
-form > fieldset:nth-of-type(4n + 1) { border-top: 0.4rem solid var(--option-1); }
-form > fieldset:nth-of-type(4n + 2) { border-top: 0.4rem solid var(--option-2); }
-form > fieldset:nth-of-type(4n + 3) { border-top: 0.4rem solid var(--option-3); }
-form > fieldset:nth-of-type(4n + 4) { border-top: 0.4rem solid var(--option-4); }
 label {
   display: grid;
   gap: 0.25rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 input:not([type='radio'], [type='checkbox']),
 select {
   min-height: 2.75rem;
   padding: 0.25rem 0.75rem;
   border: 2px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
   font: inherit;
   background: var(--surface);
   color: var(--text);
@@ -538,29 +602,88 @@ select {
   color: var(--muted);
   font-size: 0.9rem;
 }
+.help-inline {
+  margin: 0;
+  color: var(--muted);
+}
+.warning,
 .help-inline.warning {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: 700;
 }
-.language {
-  max-width: 16rem;
-  margin-bottom: 1.5rem;
+.actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.actions .start {
+  min-height: 3.5rem;
+  padding: 0.75rem 2rem;
+  font-size: 1.25rem;
+}
+
+/* Collapsible sections: the title says what it is, the state line what it is set to */
+.details {
+  display: grid;
+  gap: 1rem;
+}
+.section {
+  border: 3px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.section[open] {
+  border-color: var(--ink);
+}
+.section summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0 1rem;
+  min-height: 3.5rem;
+  padding: 0.85rem 1.25rem;
+  cursor: pointer;
+}
+/* The grid hides the native marker, so the section says itself whether it is open */
+.section summary::-webkit-details-marker {
+  display: none;
+}
+.section-title::before {
+  content: '▸';
+  display: inline-block;
+  width: 1.25em;
+}
+.section[open] .section-title::before {
+  content: '▾';
+}
+.section-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.section-state {
+  justify-self: end;
+  color: var(--muted);
+  text-align: right;
+}
+.section-state.warning {
+  color: var(--danger);
+}
+.section-body {
+  display: grid;
+  gap: 1rem;
+  padding: 0 1.25rem 1.25rem;
 }
 .calibration {
   display: grid;
   justify-items: start;
   gap: 0.5rem;
 }
-.help-inline {
-  margin: 0;
-  color: var(--muted);
-}
 .radios {
   display: grid;
   gap: 0.5rem;
 }
 .radios > span {
-  font-weight: 600;
+  font-weight: 700;
 }
 .radios label,
 .checkbox {
@@ -573,10 +696,11 @@ input[type='radio'],
 input[type='checkbox'] {
   width: 1.5rem;
   height: 1.5rem;
+  accent-color: var(--accent);
 }
 .drum-map {
-  margin: 0;
   gap: 0.75rem;
+  border: 2px solid var(--border);
 }
 .drum-row {
   display: grid;
@@ -586,16 +710,11 @@ input[type='checkbox'] {
   justify-content: start;
 }
 .drum-row label {
-  font-weight: 600;
+  font-weight: 700;
 }
 @media (max-width: 36rem) {
   .drum-row {
     grid-template-columns: 1fr 1fr;
   }
-}
-.actions {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
 }
 </style>

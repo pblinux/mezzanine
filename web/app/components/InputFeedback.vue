@@ -52,7 +52,7 @@ const outcome = computed(() => {
 .feedback {
   padding: 0.5rem 0.75rem;
   border: 3px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   background: var(--surface);
   min-width: 16rem;
 }

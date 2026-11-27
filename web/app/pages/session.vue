@@ -261,6 +261,10 @@ function isHighlighted(id: string) {
 
 <template>
   <main class="session" @pointerdown="onPointer">
+    <!-- For screen-reader navigation; the layout stays the same -->
+    <h1 class="sr-only">
+      {{ t('session.pageTitle') }}
+    </h1>
     <header class="top">
       <span><strong>{{ t('session.participant', { id: settings.participant }) }}</strong> · {{ isAi ? t('session.conditionAi') : t('session.conditionDirect') }}</span>
       <span v-if="logErrors" class="log-error" role="alert">

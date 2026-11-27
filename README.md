@@ -71,8 +71,9 @@ Minimal input   →  Timed        →  Generative model     →  User        →
 - MIDI device (optional, off by default), through Web MIDI in Chrome or Edge: any note from a
   device, such as a pad on a Teenage Engineering EP-40 or an adapted switch with a MIDI
   interface, works as the switch, and the music can play on a device, each part (melody,
-  chords, drums) on its own channel or kept on the computer. Scanning cues always play on the
-  computer, every note still sounding is released when playback stops, and a device echoing back
+  chords, drums) on its own channel or kept on the computer. Drums can play the device's own
+  kit: a drum map sends each sound (kick, snare, hi-hat…) to the note of the pad chosen for it,
+  learned by hitting the pad. Scanning cues always play on the computer, every note still sounding is released when playback stops, and a device echoing back
   the notes it was sent (MIDI thru) is not taken as a press. Presses are logged with their source.
 - Drums (optional, off by default): a 4/4 groove shaped by rules that react to the music,
   thinner when the melody is busy, a fill where the phrase closes and a crash where the next

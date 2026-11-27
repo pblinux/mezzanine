@@ -14,10 +14,12 @@ dentro". Los tiempos son una guía.
 - [ ] `cd web && pnpm build` con el código final.
 - [ ] Un ensayo completo con cronómetro, en la misma laptop, con los mismos parlantes y, si se
       puede, con una luz parecida a la de la sala.
-- [ ] La EP-40 configurada y probada con la laptop por USB-C en Chrome: un pad en su propio canal
-      (por ejemplo 16) para el pulsador, y un pad por cada parte que toque el dispositivo, en los
-      canales elegidos en la aplicación (melodía 1, acordes 2, batería 10 por defecto). MIDI thru
-      apagado. Con carga, y con su volumen equilibrado con el de la laptop.
+- [ ] La EP-40 probada con la laptop por USB-C en Chrome. En su modo por defecto recibe todos los
+      canales y cada nota toca un pad (envía los pads por el canal 1, notas alrededor de 36–47),
+      así que: "Tocar la música en" la EP-40 con melodía y acordes en este computador y la batería
+      en un canal, y el mapa de batería aprendido (golpear los pads de bombo, caja y hi-hat; al
+      menos esos tres). Cualquier pad sirve como pulsador. MIDI thru apagado. Con carga, y con su
+      volumen equilibrado con el de la laptop.
 - [ ] La cámara probada con la cara de quien presenta, en una sala parecida a la de la
       presentación. Calibrar el gesto ahí; levantar las cejas o abrir la boca se ven mejor de
       lejos.
@@ -90,9 +92,10 @@ Desde la preparación, mostrar rápido:
 - **Escala:** pentatónica: "no hay notas que choquen, una elección común en musicoterapia."
 - **Batería:** activada, bajo las opciones y la frase; "sigue a la melodía y nunca marca el
   ritmo: la velocidad del escaneo sigue siendo la de la persona."
-- **En un instrumento real:** poner "Tocar la música en" la EP-40 y construir dos compases: las
-  opciones y la frase ahora suenan en el dispositivo. "La música de la IA puede salir de la laptop
-  e ir a cualquier instrumento MIDI."
+- **En un instrumento real:** activar la batería, con la EP-40 como salida de batería, y construir
+  dos compases: la batería de las opciones y de la frase ahora suena con el kit propio del
+  dispositivo, siguiendo el groove generado. "La música de la IA puede salir de la laptop e ir a
+  cualquier instrumento MIDI."
 
 ### 5. Adaptarse a la persona (5 min)
 

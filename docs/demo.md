@@ -11,10 +11,11 @@ the presentation: slides, if any, only support the "under the hood" part. Times 
       SoundFont, face model), and `data/cache` holds the parsed chorales, so startup works offline.
 - [ ] `cd web && pnpm build` with the final code.
 - [ ] One full rehearsal with a timer, on the same laptop, speakers and room light if possible.
-- [ ] EP-40 set up and tested with the laptop by USB-C in Chrome: a pad on its own channel (for
-      example 16) for the switch, and a pad for each part the device plays, set to the channels
-      chosen in the app (melody 1, chords 2, drums 10 by default). MIDI thru off. Charged, and
-      its volume and the laptop's balanced.
+- [ ] EP-40 tested with the laptop by USB-C in Chrome. In its default mode it receives every
+      channel and each note plays a pad (it sends pads on channel 1, notes around 36–47), so:
+      "Play the music on" EP-40 with melody and chords on this computer and drums on a channel,
+      and the drum map learned (hit the kick, snare and hi-hat pads; at least those three). Any
+      pad works as the switch. MIDI thru off. Charged, and its volume and the laptop's balanced.
 - [ ] Camera tested with the presenter's face in a room like the presentation room. Calibrate
       the gesture there; a raised-eyebrows or open-mouth gesture is easiest to see from afar.
 - [ ] Public demo deployed ([deploy.md](deploy.md)), with a QR code to its URL on a slide or a
@@ -80,9 +81,9 @@ From the setup, quickly show:
 - **Scale:** pentatonic: "no two notes clash, a common choice in music therapy."
 - **Drums:** on, under the options and the phrase; "they follow the melody and never set the
   pace: the scanning speed stays the person's."
-- **On a real instrument:** set "Play the music on" to the EP-40 and build two bars: the
-  options and the phrase now play on the device. "The AI's music can leave the laptop and go to
-  any MIDI instrument."
+- **On a real instrument:** turn the drums on, with the EP-40 as the drum output, and build two
+  bars: the drums of the options and the phrase now play on the device's own kit, following
+  the generated groove. "The AI's music can leave the laptop and go to any MIDI instrument."
 
 ### 5. Adapting to the person (5 min)
 

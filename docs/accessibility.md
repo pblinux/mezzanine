@@ -111,7 +111,12 @@ the device sends back right after receiving them from the app are not taken as p
 the camera, a gesture counts only after it is held (400 ms by default,
 longer than a natural blink), and the face has to relax before the next press counts
 (`web/app/utils/gesture.ts`). The threshold is calibrated per person, halfway between their
-relaxed face and their gesture.
+relaxed face and their gesture, and so is the level the face must relax below, halfway between
+the relaxed face and the threshold, so any face can re-arm the switch. During the session a
+small panel shows the camera image (it can be hidden), the gesture's strength against the
+threshold, how long it has been held, and whether the switch is ready, waiting for the face to
+relax, or has just pressed, all in words as well as graphics. A person and a facilitator can see
+why a gesture did or didn't count.
 
 ## 9. The person stays in control of the music
 

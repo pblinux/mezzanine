@@ -65,8 +65,9 @@ Minimal input   →  Timed        →  Generative model     →  User        →
   face landmarker; the video never leaves the computer. The gesture must be held (400 ms by
   default, longer than a natural blink) and the face must relax before the next press, so
   twitches and blinks don't count. A short calibration sets the threshold halfway between the
-  relaxed face and the gesture, per participant. Keyboard and clicks keep working, and each
-  press is logged with what made it.
+  relaxed face and the gesture, per participant. During the session a small panel shows the
+  camera image (optional), the gesture's strength against the threshold and whether it is ready,
+  held or detected. Keyboard and clicks keep working, and each press is logged with what made it.
 - MIDI device (optional, off by default), through Web MIDI in Chrome or Edge: any note from a
   device, such as a pad on a Teenage Engineering EP-40 or an adapted switch with a MIDI
   interface, works as the switch, and the music can play on a device, each part (melody,

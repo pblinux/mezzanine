@@ -119,7 +119,12 @@ cuenta), y las notas que el dispositivo devuelve justo después de recibirlas de
 cuentan como pulsaciones. Con la cámara, un gesto cuenta solo si se sostiene (400 ms por defecto, más
 que un parpadeo natural), y la cara tiene que relajarse antes de que cuente la siguiente
 pulsación (`web/app/utils/gesture.ts`). El umbral se calibra para cada persona, a mitad de camino
-entre su cara relajada y su gesto.
+entre su cara relajada y su gesto, y también el nivel por debajo del cual la cara debe relajarse,
+a mitad de camino entre la cara relajada y el umbral, para que cualquier cara pueda rearmar el
+pulsador. Durante la sesión, un panel pequeño muestra la imagen de la cámara (se puede ocultar),
+la intensidad del gesto frente al umbral, cuánto tiempo se ha sostenido, y si el pulsador está
+listo, esperando que la cara se relaje o acaba de pulsar, todo en palabras además de gráficos. La
+persona y quien facilita pueden ver por qué un gesto contó o no.
 
 ## 9. La persona conserva el control de la música
 

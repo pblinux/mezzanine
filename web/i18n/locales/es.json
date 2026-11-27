@@ -161,5 +161,30 @@
     "ready": "Cámara lista",
     "noFace": "No hay una cara a la vista",
     "error": "Cámara no disponible: {message}"
+  },
+  "midi": {
+    "legend": "Dispositivo MIDI",
+    "intro": "Opcional. Un pad o una tecla de un dispositivo MIDI (como un sampler o un pulsador adaptado con MIDI) puede funcionar como pulsador, y el dispositivo puede tocar la música. Necesita Chrome o Edge.",
+    "unsupported": "Este navegador no puede usar dispositivos MIDI. Usa Chrome o Edge.",
+    "connect": "Conectar dispositivos MIDI",
+    "denied": "No se permitió el acceso MIDI. Permítelo en la configuración del sitio del navegador y vuelve a intentarlo.",
+    "found": "Conectado: {devices}.",
+    "none": "No se encontró ningún dispositivo MIDI. Conecta uno por USB; aparece aquí solo.",
+    "input": "Usar cualquier nota del dispositivo (un pad o una tecla) como pulsador",
+    "inputDevice": "Dispositivo que pulsa",
+    "anyDevice": "Cualquier dispositivo",
+    "output": "Tocar la música en",
+    "thisComputer": "Este computador",
+    "outputHelp": "Elige un canal para cada parte y configura el dispositivo para tocar cada canal con el sonido que quieras (en un sampler EP, asigna un pad al canal). Los sonidos del escaneo siempre suenan en este computador.",
+    "part": {
+      "melody": "Melodía",
+      "chords": "Acordes",
+      "drums": "Batería"
+    },
+    "channel": "Canal {n}",
+    "ready": "Pulsador MIDI listo",
+    "playingOn": "Música en {device}",
+    "notConnected": "Dispositivo MIDI no conectado",
+    "outputMissing": "No se encontró el dispositivo MIDI: la música suena en este computador"
   }
 }

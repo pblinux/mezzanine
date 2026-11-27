@@ -214,6 +214,7 @@ onMounted(async () => {
   }
   window.addEventListener('keydown', onKey)
   if (cameraActive) startCamera()
+  startMidi()
   clock.reset()
   scanner.start()
 })
@@ -221,6 +222,37 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   stopCamera()
+  stopMidi()
+})
+
+// MIDI device (optional): its notes press like the switch, and it can play the music
+const midi = useMidi()
+const midiOutputId = settings.value.midiOutputId
+const midiActive = settings.value.midiInput || !!midiOutputId
+let stopMidiListening = () => {}
+
+/** The device that plays the music, if it is connected; otherwise everything plays here. */
+const midiOutputName = computed(() => (midiOutputId ? midi.portName(midi.outputs.value, midiOutputId) : ''))
+
+function startMidi() {
+  if (settings.value.midiInput) {
+    stopMidiListening = midi.listen(settings.value.midiInputId, () => {
+      if (!finished.value) scanner.press('midi')
+    })
+  }
+  if (midiOutputId) audio.routeToMidi(midi.output(midiOutputId), settings.value.midiChannels)
+}
+
+function stopMidi() {
+  stopMidiListening()
+  audio.routeToMidi(null)
+}
+
+const midiStatusText = computed(() => {
+  if (!midiActive) return ''
+  if (midi.status.value !== 'ready') return t('midi.notConnected')
+  if (midiOutputId && !midiOutputName.value) return t('midi.outputMissing')
+  return midiOutputName.value ? t('midi.playingOn', { device: midiOutputName.value }) : t('midi.ready')
 })
 
 // Camera switch: a held facial gesture presses like the switch does
@@ -271,6 +303,9 @@ function isHighlighted(id: string) {
         {{ t('session.logErrors', logErrors) }}
       </span>
       <span v-else-if="!finished" class="hint">{{ t('session.escHint') }}</span>
+      <span v-if="midiStatusText && !finished" class="camera-status" :class="{ warning: midi.status.value !== 'ready' }" role="status">
+        {{ midiStatusText }}
+      </span>
       <span v-if="cameraActive && !finished" class="camera-status" :class="{ warning: camera.status.value !== 'ready' }" role="status">
         {{ cameraStatusText }}
       </span>

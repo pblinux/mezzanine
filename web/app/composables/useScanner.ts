@@ -1,5 +1,6 @@
 import type { Ref } from 'vue'
 import type { Settings } from './useSettings'
+import type { SwitchInput } from './useApi'
 
 export interface ScanItem {
   id: string
@@ -44,7 +45,7 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
   const itemIndex = ref(0)
   let loops = 0
   let lastPress = -Infinity
-  const lastInput = ref<'switch' | 'camera'>('switch')
+  const lastInput = ref<SwitchInput>('switch')
   let highlightedAt = 0
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -112,10 +113,10 @@ export function useScanner({ groups, settings, onSelect }: ScannerOptions) {
   }
 
   /**
-   * The switch, whether a key, a click or a camera gesture. Presses too close to the previous
-   * one are ignored (e.g. tremor, bounce), whatever made them.
+   * The switch, whether a key, a click, a camera gesture or a MIDI note. Presses too close to
+   * the previous one are ignored (e.g. tremor, bounce), whatever made them.
    */
-  async function press(input: 'switch' | 'camera' = 'switch') {
+  async function press(input: SwitchInput = 'switch') {
     const now = performance.now()
     if (now - lastPress < settings.value.ignoreRepeatMs) return
     lastPress = now

@@ -1,0 +1,35 @@
+/** Pure MIDI helpers, kept apart from Web MIDI so they can be tested. */
+
+/** Whether a MIDI message starts a note: a note-on with velocity above zero, on any channel. */
+export function isNoteOn(data: ArrayLike<number>): boolean {
+  return data.length >= 3 && (data[0]! & 0xf0) === 0x90 && data[2]! > 0
+}
+
+/**
+ * Tells a device echoing back the notes it was sent (MIDI thru) from a person pressing a pad:
+ * a note on the same channel and pitch within `windowMs` of one that was sent is an echo. Pads
+ * that press should send on a channel the music doesn't use, so a press is never mistaken.
+ */
+export class EchoFilter {
+  private sent: { channel: number, pitch: number, time: number }[] = []
+
+  constructor(private readonly windowMs = 150) {}
+
+  /**
+   * A note sent to the device: channel 1–16, and the time it will be played (milliseconds,
+   * performance clock).
+   */
+  noteSent(channel: number, pitch: number, time: number) {
+    this.sent.push({ channel, pitch, time })
+  }
+
+  isEcho(channel: number, pitch: number, time: number): boolean {
+    this.sent = this.sent.filter(s => s.time >= time - this.windowMs)
+    return this.sent.some(s => s.channel === channel && s.pitch === pitch && Math.abs(s.time - time) < this.windowMs)
+  }
+}
+
+/** Channel (1–16) of a channel message. */
+export function channelOf(data: ArrayLike<number>): number {
+  return (data[0]! & 0x0f) + 1
+}

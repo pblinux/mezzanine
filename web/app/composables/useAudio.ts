@@ -33,9 +33,56 @@ let queue: NoteMessage[] = []
 let sentAhead: NoteMessage[] = [] // note-ons handed to the synth that haven't started yet
 let pump: ReturnType<typeof setInterval> | undefined
 
+/** Where each part plays: a MIDI channel (1–16) on a device, or 0 for this computer. */
+export interface MidiChannels {
+  melody: number
+  chords: number
+  drums: number
+}
+
+// Optional MIDI output: parts with a channel play on the device instead of the SoundFont
+let midiOutput: MIDIOutput | null = null
+let midiChannelOf: Record<number, number> = {} // synth channel -> MIDI channel (1–16)
+const midiSounding = new Map<string, NoteMessage>() // MIDI notes started and not yet released
+
+function sendMidi(message: NoteMessage, channel: number) {
+  // Web Audio and Web MIDI use different clocks: convert the audio time to performance time
+  const at = performance.now() + (message.time - context!.currentTime) * 1000
+  const status = (message.on ? 0x90 : 0x80) | (channel - 1)
+  midiOutput!.send([status, message.pitch, message.on ? message.velocity : 0], at)
+  const key = `${channel}:${message.pitch}`
+  if (message.on) {
+    midiSounding.set(key, message)
+    noteSentToMidi(channel, message.pitch, at)
+  }
+  else {
+    midiSounding.delete(key)
+  }
+}
+
 function send(message: NoteMessage) {
-  if (message.on) synth!.noteOn(message.channel, message.pitch, message.velocity, { time: message.time })
+  const midiChannel = midiOutput ? midiChannelOf[message.channel] : undefined
+  if (midiChannel) sendMidi(message, midiChannel)
+  else if (message.on) synth!.noteOn(message.channel, message.pitch, message.velocity, { time: message.time })
   else synth!.noteOff(message.channel, message.pitch, { time: message.time })
+}
+
+/** Release every MIDI note still sounding or about to start, now. */
+function silenceMidi() {
+  if (!midiOutput) return
+  // Drop scheduled messages where the browser supports it (in the spec, not in every browser yet)
+  const output = midiOutput as MIDIOutput & { clear?: () => void }
+  output.clear?.()
+  for (const [key, message] of midiSounding) {
+    const channel = Number(key.split(':')[0])
+    // A note-on scheduled a few milliseconds ahead may still go out: release it just after
+    const at = Math.max(performance.now(), performance.now() + (message.time - context!.currentTime) * 1000 + 1)
+    midiOutput.send([0x80 | (channel - 1), message.pitch, 0], at)
+  }
+  midiSounding.clear()
+  for (const channel of new Set(Object.values(midiChannelOf).filter(c => c > 0))) {
+    midiOutput.send([0xb0 | (channel - 1), 123, 0]) // all notes off
+  }
 }
 
 function pumpQueue() {
@@ -90,9 +137,12 @@ export function useAudio() {
     pump = undefined
     queue = []
     // Notes already handed over but not started: release them at the instant they would start
-    for (const m of sentAhead) synth?.noteOff(m.channel, m.pitch, { time: m.time })
+    for (const m of sentAhead) {
+      if (!(midiOutput && midiChannelOf[m.channel])) synth?.noteOff(m.channel, m.pitch, { time: m.time })
+    }
     sentAhead = []
     synth?.stopAll(true)
+    silenceMidi()
     if (pending) {
       clearTimeout(pending.timer)
       pending.resolve()
@@ -145,6 +195,18 @@ export function useAudio() {
     })
   }
 
+  /**
+   * Play the music's parts on a MIDI device: each part with a channel goes to it, the rest stay
+   * on this computer. Scanning cues always sound here. Pass null to play everything here.
+   */
+  function routeToMidi(output: MIDIOutput | null, channels?: MidiChannels) {
+    stop()
+    midiOutput = output
+    midiChannelOf = output && channels
+      ? { [CHANNEL]: channels.melody, [CHORD_CHANNEL]: channels.chords, [DRUM_CHANNEL]: channels.drums }
+      : {}
+  }
+
   /** Short tones, independent from the music: a tick per scanning step, a chord on selection. */
   function cue(kind: 'step' | 'select') {
     if (!context) return
@@ -162,5 +224,5 @@ export function useAudio() {
     }
   }
 
-  return { ready, load, unlock, play, stop, cue }
+  return { ready, load, unlock, play, stop, cue, routeToMidi }
 }

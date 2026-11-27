@@ -113,11 +113,21 @@ onMounted(() => {
     return
   }
   window.addEventListener('keydown', onKey)
+  // Calibrate with the switch the person will use: a MIDI device's notes press too
+  if (settings.value.midiInput) {
+    stopMidi = midi.listen(settings.value.midiInputId, () => {
+      if (phase.value !== 'done') press()
+    })
+  }
 })
+
+const midi = useMidi()
+let stopMidi = () => {}
 
 onBeforeUnmount(() => {
   clearTimeout(timer)
   window.removeEventListener('keydown', onKey)
+  stopMidi()
 })
 </script>
 

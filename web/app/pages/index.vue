@@ -84,6 +84,16 @@ function resetDefaults() {
   settings.value = { ...DEFAULT_SETTINGS, locale, participant }
 }
 
+// MIDI device (optional): reconnect on its own when the last session used one
+const midi = useMidi()
+const MIDI_PARTS = ['melody', 'chords', 'drums'] as const
+/** Names of the connected devices; most show up as both an input and an output. */
+const midiDevices = computed(() => [...new Set([...midi.inputs.value, ...midi.outputs.value].map(p => p.name))].join(', '))
+const usesMidi = computed(() => settings.value.midiInput || !!settings.value.midiOutputId)
+onMounted(() => {
+  if (usesMidi.value) midi.connect()
+})
+
 // The language applies right away, so remember it right away too
 watch(() => settings.value.locale, save)
 </script>
@@ -201,6 +211,67 @@ watch(() => settings.value.locale, save)
               {{ t('setup.cameraSetup') }}
             </button>
           </div>
+        </template>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('midi.legend') }}</legend>
+        <p class="help-inline">
+          {{ t('midi.intro') }}
+        </p>
+        <p v-if="midi.status.value === 'unsupported'" class="help-inline warning">
+          {{ t('midi.unsupported') }}
+        </p>
+        <template v-else-if="midi.status.value !== 'ready'">
+          <p v-if="midi.status.value === 'denied'" class="help-inline warning" role="status">
+            {{ t('midi.denied') }}
+          </p>
+          <div>
+            <button type="button" class="secondary" :disabled="midi.status.value === 'connecting'" @click="midi.connect()">
+              {{ t('midi.connect') }}
+            </button>
+          </div>
+        </template>
+        <template v-else>
+          <p class="help-inline" role="status">
+            {{ midiDevices ? t('midi.found', { devices: midiDevices }) : t('midi.none') }}
+          </p>
+          <label class="checkbox">
+            <input v-model="settings.midiInput" type="checkbox">
+            {{ t('midi.input') }}
+          </label>
+          <label v-if="settings.midiInput">
+            {{ t('midi.inputDevice') }}
+            <select v-model="settings.midiInputId">
+              <option value="">{{ t('midi.anyDevice') }}</option>
+              <option v-for="port in midi.inputs.value" :key="port.id" :value="port.id">
+                {{ port.name }}
+              </option>
+            </select>
+          </label>
+          <label>
+            {{ t('midi.output') }}
+            <select v-model="settings.midiOutputId" aria-describedby="midi-output-help">
+              <option value="">{{ t('midi.thisComputer') }}</option>
+              <option v-for="port in midi.outputs.value" :key="port.id" :value="port.id">
+                {{ port.name }}
+              </option>
+            </select>
+          </label>
+          <template v-if="settings.midiOutputId">
+            <p id="midi-output-help" class="help">
+              {{ t('midi.outputHelp') }}
+            </p>
+            <label v-for="part in MIDI_PARTS" :key="part">
+              {{ t(`midi.part.${part}`) }}
+              <select v-model.number="settings.midiChannels[part]">
+                <option :value="0">{{ t('midi.thisComputer') }}</option>
+                <option v-for="channel in 16" :key="channel" :value="channel">
+                  {{ t('midi.channel', { n: channel }) }}
+                </option>
+              </select>
+            </label>
+          </template>
         </template>
       </fieldset>
 

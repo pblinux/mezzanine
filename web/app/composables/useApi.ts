@@ -17,6 +17,8 @@ export type Scale = 'any' | 'major' | 'pentatonic'
 export type Style = 'folk' | 'pop' | 'chorale'
 
 export type Condition = 'ai' | 'direct'
+/** What made a press: the keyboard or a click, a held facial gesture, or a note from a MIDI device. */
+export type SwitchInput = 'switch' | 'camera' | 'midi'
 export type RoundAction = 'select' | 'regenerate' | 'replay' | 'undo' | 'pause' | 'quit'
 
 export interface RoundLog {
@@ -29,7 +31,7 @@ export interface RoundLog {
   /** Seconds from the chosen item's highlight to the switch press, when scanned. */
   press_latency?: number | null
   /** What made the press, when scanned. */
-  input?: 'switch' | 'camera' | null
+  input?: SwitchInput | null
 }
 
 /** Typed client for the local FastAPI server. */

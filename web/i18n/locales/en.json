@@ -161,5 +161,30 @@
     "ready": "Camera ready",
     "noFace": "No face in view",
     "error": "Camera unavailable: {message}"
+  },
+  "midi": {
+    "legend": "MIDI device",
+    "intro": "Optional. A pad or key on a MIDI device (such as a sampler or an adapted switch with MIDI) can work as the switch, and the device can play the music. Needs Chrome or Edge.",
+    "unsupported": "This browser can't use MIDI devices. Use Chrome or Edge.",
+    "connect": "Connect MIDI devices",
+    "denied": "MIDI access was not allowed. Allow it in the browser's site settings, then try again.",
+    "found": "Connected: {devices}.",
+    "none": "No MIDI device found. Connect one by USB; it appears here on its own.",
+    "input": "Use any note from the device (a pad or a key) as the switch",
+    "inputDevice": "Device that presses",
+    "anyDevice": "Any device",
+    "output": "Play the music on",
+    "thisComputer": "This computer",
+    "outputHelp": "Choose a channel for each part, and set the device to play each channel with the sound you want (on an EP sampler, assign a pad to the channel). Scanning sounds always play on this computer.",
+    "part": {
+      "melody": "Melody",
+      "chords": "Chords",
+      "drums": "Drums"
+    },
+    "channel": "Channel {n}",
+    "ready": "MIDI switch ready",
+    "playingOn": "Music on {device}",
+    "notConnected": "MIDI device not connected",
+    "outputMissing": "MIDI device not found: music plays on this computer"
   }
 }

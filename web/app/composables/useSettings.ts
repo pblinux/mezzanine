@@ -1,4 +1,5 @@
 import type { Condition, Scale, Style } from './useApi'
+import type { MidiChannels } from './useAudio'
 import type { Calibration } from '~/utils/calibration'
 import { DEFAULT_HOLD_MS, type CameraCalibration, type Gesture } from '~/utils/gesture'
 
@@ -37,6 +38,14 @@ export interface Settings {
   cameraHoldMs: number
   /** Only valid for the participant and gesture it was measured with. */
   cameraCalibration: CameraCalibration | null
+  /** A note from a MIDI device (a pad or a key) also works as the switch. */
+  midiInput: boolean
+  /** The MIDI input whose notes press; empty for any. */
+  midiInputId: string
+  /** The MIDI output that plays the music; empty to play it on this computer. */
+  midiOutputId: string
+  /** MIDI channel of each part on that output; 0 keeps the part on this computer. */
+  midiChannels: MidiChannels
 }
 
 function browserLocale(): Locale {
@@ -63,6 +72,10 @@ export const DEFAULT_SETTINGS: Settings = {
   cameraGesture: 'mouth',
   cameraHoldMs: DEFAULT_HOLD_MS,
   cameraCalibration: null,
+  midiInput: false,
+  midiInputId: '',
+  midiOutputId: '',
+  midiChannels: { melody: 1, chords: 2, drums: 10 },
 }
 
 const STORAGE_KEY = 'mezzanine.settings'

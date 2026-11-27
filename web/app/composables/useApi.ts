@@ -1,3 +1,4 @@
+import { INSTRUMENTS, type Instruments } from '~/utils/instruments'
 import type { Chord, DrumHit, NoteEvent } from '~/utils/music'
 
 export interface ApiConfig {
@@ -58,7 +59,7 @@ export function useApi() {
     /** The phrase as a file to keep: MIDI, or audio rendered with the app's SoundFont. */
     exportPhrase: (
       events: NoteEvent[],
-      options: { bpm: number, style: Style, accompaniment: boolean, drums: boolean, phraseLength: number },
+      options: { bpm: number, style: Style, accompaniment: boolean, drums: boolean, phraseLength: number, instruments: Instruments },
       format: 'midi' | 'wav',
     ) =>
       api<Blob>('/export', {
@@ -70,6 +71,8 @@ export function useApi() {
           accompaniment: options.accompaniment,
           drums: options.drums,
           phrase_length: options.phraseLength,
+          melody_program: INSTRUMENTS[options.instruments.melody],
+          chord_program: INSTRUMENTS[options.instruments.chords],
           format,
         },
         responseType: 'blob',

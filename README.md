@@ -80,6 +80,10 @@ Minimal input   →  Timed        →  Generative model     →  User        →
   scanning speed stays the person's own.
 - Take the music home: at the end of a session the phrase can be downloaded as MIDI (melody and
   chord tracks) or as audio rendered with the same SoundFont.
+- Instruments: each style has its own sounds from the General MIDI SoundFont (folk: violin and
+  nylon guitar; pop: electric piano and a warm pad; classical: church organ and choir), and the
+  facilitator can choose the melody and chord instruments among 19 and listen to them before
+  the session. Downloads use the same instruments.
 - Harmonic accompaniment (optional): chords under the melody, one per half-bar, from a hidden
   Markov model learned from the Nottingham chord annotations. Chords are chosen left to right, so
   bars already chosen keep the chords they were heard with.

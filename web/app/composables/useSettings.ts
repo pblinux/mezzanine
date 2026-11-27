@@ -1,5 +1,6 @@
 import type { Condition, Scale, Style } from './useApi'
 import type { MidiChannels } from './useAudio'
+import type { Instrument } from '~/utils/instruments'
 import type { Calibration } from '~/utils/calibration'
 import { DEFAULT_HOLD_MS, type CameraCalibration, type Gesture } from '~/utils/gesture'
 
@@ -24,6 +25,10 @@ export interface Settings {
   /** Bars per phrase: the generator aims its cadence at the last one. */
   phraseLength: number
   bpm: number
+  /** Instrument of the melody; null for the style's. */
+  melodyInstrument: Instrument | null
+  /** Instrument of the chords; null for the style's. */
+  chordInstrument: Instrument | null
   /** Play chords under the melody. */
   accompaniment: boolean
   /** Play drums under the melody (off by default: extra sound can overwhelm some people). */
@@ -66,6 +71,8 @@ export const DEFAULT_SETTINGS: Settings = {
   scale: 'any',
   phraseLength: 4,
   bpm: 100,
+  melodyInstrument: null,
+  chordInstrument: null,
   accompaniment: true,
   drums: false,
   voice: true,

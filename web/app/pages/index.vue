@@ -2,6 +2,8 @@
 // Facilitator setup: who is playing, which condition, and the scanning settings
 import { DEFAULT_SETTINGS } from '~/composables/useSettings'
 import { GESTURES } from '~/utils/gesture'
+import { INSTRUMENTS, instrumentsFor, STYLE_INSTRUMENTS, type Instrument } from '~/utils/instruments'
+import { stepSeconds, type NoteEvent } from '~/utils/music'
 
 const { t } = useI18n()
 useHead({ title: () => t('setup.pageTitle') })
@@ -95,6 +97,22 @@ const usesMidi = computed(() => settings.value.midiInput || !!settings.value.mid
 onMounted(() => {
   if (usesMidi.value) midi.connect()
 })
+
+// Sounds: each style has its instruments, which the facilitator can change and listen to
+const INSTRUMENT_NAMES = Object.keys(INSTRUMENTS) as Instrument[]
+const styleInstruments = computed(() => STYLE_INSTRUMENTS[settings.value.style])
+// One bar up the C major arpeggio over C and G, enough to hear both instruments
+const SAMPLE: NoteEvent[] = [60, 64, 67, 72].map(pitch => ({ pitch, duration: 4 }))
+const SAMPLE_CHORDS = [{ name: 'C', pitches: [36, 52, 55, 60] }, { name: 'G', pitches: [43, 55, 59, 62] }]
+
+function listenToInstruments() {
+  if (!serverConfig.value) return
+  audio.setInstruments(instrumentsFor(settings.value.style, { melody: settings.value.melodyInstrument, chords: settings.value.chordInstrument }))
+  audio.play(SAMPLE, stepSeconds(settings.value.bpm, serverConfig.value.steps_per_beat), {
+    chords: settings.value.accompaniment ? SAMPLE_CHORDS : [],
+    stepsPerChord: 8,
+  })
+}
 
 // The language applies right away, so remember it right away too
 watch(() => settings.value.locale, save)
@@ -331,10 +349,33 @@ watch(() => settings.value.locale, save)
         <p id="phrase-help" class="help">
           {{ t('setup.phraseHelp') }}
         </p>
+        <label>
+          {{ t('setup.melodyInstrument') }}
+          <select v-model="settings.melodyInstrument">
+            <option :value="null">{{ t('setup.styleInstrument', { instrument: t(`instruments.${styleInstruments.melody}`) }) }}</option>
+            <option v-for="name in INSTRUMENT_NAMES" :key="name" :value="name">
+              {{ t(`instruments.${name}`) }}
+            </option>
+          </select>
+        </label>
         <label class="checkbox">
           <input v-model="settings.accompaniment" type="checkbox">
           {{ t('setup.accompaniment') }}
         </label>
+        <label v-if="settings.accompaniment">
+          {{ t('setup.chordInstrument') }}
+          <select v-model="settings.chordInstrument">
+            <option :value="null">{{ t('setup.styleInstrument', { instrument: t(`instruments.${styleInstruments.chords}`) }) }}</option>
+            <option v-for="name in INSTRUMENT_NAMES" :key="name" :value="name">
+              {{ t(`instruments.${name}`) }}
+            </option>
+          </select>
+        </label>
+        <div>
+          <button type="button" class="secondary" :disabled="!audio.ready.value" @click="listenToInstruments">
+            {{ t('setup.listenInstruments') }}
+          </button>
+        </div>
         <label class="checkbox">
           <input v-model="settings.drums" type="checkbox">
           {{ t('setup.drums') }}

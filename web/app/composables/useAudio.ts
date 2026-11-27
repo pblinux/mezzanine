@@ -1,14 +1,13 @@
 import { WorkletSynthesizer } from 'spessasynth_lib'
 import processorUrl from 'spessasynth_lib/dist/spessasynth_processor.min.js?url'
+import { INSTRUMENTS, type Instruments } from '~/utils/instruments'
 import type { Chord, DrumHit, NoteEvent } from '~/utils/music'
 
 const CHANNEL = 0
 const VELOCITY = 100
-const PIANO = 0 // General MIDI program
-// Accompaniment on its own channel, soft and sustained so the melody stays in front
+// Accompaniment on its own channel, soft so the melody stays in front
 const CHORD_CHANNEL = 1
 const CHORD_VELOCITY = 45
-const STRINGS = 48 // General MIDI String Ensemble 1
 const DRUM_CHANNEL = 9 // General MIDI percussion
 
 // The synth can't cancel notes scheduled ahead, so notes are handed to it only shortly before
@@ -116,8 +115,7 @@ export function useAudio() {
       const soundfont = await (await fetch(soundfontUrl)).arrayBuffer()
       await synth.soundBankManager.addSoundBank(soundfont, 'main')
       await synth.isReady
-      synth.programChange(CHANNEL, PIANO)
-      synth.programChange(CHORD_CHANNEL, STRINGS)
+      setInstruments({ melody: 'piano', chords: 'strings' })
       ready.value = true
     })().catch((error) => {
       loading = null
@@ -195,6 +193,12 @@ export function useAudio() {
     })
   }
 
+  /** The SoundFont instruments for the melody and the chords (a MIDI device keeps its own sounds). */
+  function setInstruments(instruments: Instruments) {
+    synth?.programChange(CHANNEL, INSTRUMENTS[instruments.melody])
+    synth?.programChange(CHORD_CHANNEL, INSTRUMENTS[instruments.chords])
+  }
+
   /**
    * Play the music's parts on a MIDI device: each part with a channel goes to it, the rest stay
    * on this computer. Scanning cues always sound here. Pass null to play everything here.
@@ -224,5 +228,5 @@ export function useAudio() {
     }
   }
 
-  return { ready, load, unlock, play, stop, cue, routeToMidi }
+  return { ready, load, unlock, play, stop, cue, routeToMidi, setInstruments }
 }

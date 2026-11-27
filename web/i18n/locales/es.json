@@ -50,7 +50,11 @@
     "cameraSetup": "Configurar cámara",
     "cameraNeeded": "El pulsador por cámara está activado: configúralo primero para este participante, o desactívalo.",
     "publicDemo": "Demo pública: pruébalo con la barra espaciadora, un clic o un toque en cualquier parte. Nada de lo que hagas aquí se registra; la cámara, si la activas, funciona solo en tu navegador.",
-    "cameraPreview": "Mostrar la imagen de la cámara durante la sesión"
+    "cameraPreview": "Mostrar la imagen de la cámara durante la sesión",
+    "melodyInstrument": "Instrumento de la melodía",
+    "chordInstrument": "Instrumento de los acordes",
+    "styleInstrument": "El del estilo: {instrument}",
+    "listenInstruments": "Escuchar los instrumentos"
   },
   "session": {
     "pageTitle": "Mezzanine · Sesión",
@@ -195,5 +199,26 @@
     "ready": "Listo: {gesture}",
     "holding": "Sostenlo…",
     "detected": "Detectado"
+  },
+  "instruments": {
+    "piano": "Piano",
+    "electricPiano": "Piano eléctrico",
+    "harpsichord": "Clavecín",
+    "vibraphone": "Vibráfono",
+    "marimba": "Marimba",
+    "organ": "Órgano",
+    "churchOrgan": "Órgano de iglesia",
+    "nylonGuitar": "Guitarra de nailon",
+    "violin": "Violín",
+    "harp": "Arpa",
+    "strings": "Cuerdas",
+    "choir": "Coro",
+    "trumpet": "Trompeta",
+    "clarinet": "Clarinete",
+    "flute": "Flauta",
+    "synthLead": "Sintetizador",
+    "warmPad": "Colchón de sintetizador",
+    "kalimba": "Kalimba",
+    "steelDrums": "Steel drums"
   }
 }

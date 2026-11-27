@@ -50,7 +50,11 @@
     "cameraSetup": "Set up camera",
     "cameraNeeded": "The camera switch is on: set it up for this participant first, or turn it off.",
     "publicDemo": "Public demo: try it with the space bar, a click or a tap anywhere. Nothing you do here is recorded; the camera, if you turn it on, works only in your browser.",
-    "cameraPreview": "Show the camera image during the session"
+    "cameraPreview": "Show the camera image during the session",
+    "melodyInstrument": "Melody instrument",
+    "chordInstrument": "Chord instrument",
+    "styleInstrument": "The style's: {instrument}",
+    "listenInstruments": "Listen to the instruments"
   },
   "session": {
     "pageTitle": "Mezzanine · Session",
@@ -195,5 +199,26 @@
     "ready": "Ready: {gesture}",
     "holding": "Hold it…",
     "detected": "Detected"
+  },
+  "instruments": {
+    "piano": "Piano",
+    "electricPiano": "Electric piano",
+    "harpsichord": "Harpsichord",
+    "vibraphone": "Vibraphone",
+    "marimba": "Marimba",
+    "organ": "Organ",
+    "churchOrgan": "Church organ",
+    "nylonGuitar": "Nylon guitar",
+    "violin": "Violin",
+    "harp": "Harp",
+    "strings": "Strings",
+    "choir": "Choir",
+    "trumpet": "Trumpet",
+    "clarinet": "Clarinet",
+    "flute": "Flute",
+    "synthLead": "Synth lead",
+    "warmPad": "Warm pad",
+    "kalimba": "Kalimba",
+    "steelDrums": "Steel drums"
   }
 }

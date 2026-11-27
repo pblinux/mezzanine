@@ -4,6 +4,7 @@ import type { RoundAction } from '~/composables/useApi'
 import type { ScanGroup, ScanItem } from '~/composables/useScanner'
 import { stepSeconds, totalSteps, type Chord, type DrumHit, type NoteEvent } from '~/utils/music'
 import { GestureTrigger, releaseLevel } from '~/utils/gesture'
+import { instrumentsFor } from '~/utils/instruments'
 import type { GestureState } from '~/components/GestureMonitor.vue'
 import { Stopwatch } from '~/utils/stopwatch'
 
@@ -19,6 +20,7 @@ const { settings } = useSettings()
 const config = serverConfig.value
 const isAi = settings.value.condition === 'ai'
 const secondsPerStep = config ? stepSeconds(settings.value.bpm, config.steps_per_beat) : 0
+const instruments = instrumentsFor(settings.value.style, { melody: settings.value.melodyInstrument, chords: settings.value.chordInstrument })
 
 const sessionId = ref('')
 /** Every choice made: a bar in the AI condition, a single note in the direct one. */
@@ -108,7 +110,7 @@ async function download(format: 'midi' | 'wav') {
   downloadStatus.value = t('session.preparing')
   try {
     const { bpm, style, accompaniment, drums, phraseLength } = settings.value
-    const file = await api.exportPhrase(phrase.value, { bpm, style, accompaniment, drums, phraseLength }, format)
+    const file = await api.exportPhrase(phrase.value, { bpm, style, accompaniment, drums, phraseLength, instruments }, format)
     const link = document.createElement('a')
     link.href = URL.createObjectURL(file)
     link.download = `mezzanine-phrase.${format === 'midi' ? 'mid' : 'wav'}`
@@ -213,6 +215,7 @@ onMounted(async () => {
     startError.value = t('session.startError')
     return
   }
+  audio.setInstruments(instruments)
   window.addEventListener('keydown', onKey)
   if (cameraActive) startCamera()
   startMidi()

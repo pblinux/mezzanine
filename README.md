@@ -219,6 +219,8 @@ Each document is in English, with a Spanish version under `docs/es/`.
   bias, session data, the camera, local-only security and data licenses.
 - [Related work and what is new](docs/related-work.md): accessible instruments, AAC, music
   generation, and the project's impact.
+- [Demo script](docs/demo.md): a 30-minute show-and-tell, the setup checklist, fallbacks and
+  likely questions.
 
 ## Repository structure
 

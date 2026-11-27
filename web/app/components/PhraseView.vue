@@ -49,7 +49,8 @@ const emptySlots = computed(() => (props.final ? 0 : Math.max(0, props.phraseLen
 <template>
   <section class="phrase" :class="{ final }" aria-labelledby="phrase-heading">
     <div class="heading">
-      <h2 id="phrase-heading">
+      <!-- At the end the page title already says what this is; keep the heading for screen readers -->
+      <h2 id="phrase-heading" :class="{ 'sr-only': final }">
         {{ t('phrase.heading') }}
       </h2>
       <p v-if="!final" class="progress">
@@ -153,5 +154,46 @@ const emptySlots = computed(() => (props.final ? 0 : Math.max(0, props.phraseLen
 }
 .final .heading h2 {
   font-size: 2rem;
+}
+
+/* Phones: the tape is one compact row of four slots (eight bars take two rows) */
+@media (max-width: 40rem) {
+  .heading {
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
+  }
+  .heading h2 {
+    font-size: 1.05rem;
+  }
+  .progress {
+    font-size: 0.9rem;
+  }
+  .tape {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+  .slot {
+    min-height: 2.75rem;
+    padding: 0.2rem;
+    border-width: 2px;
+  }
+  .slot-notes {
+    min-height: 1.75rem;
+  }
+  .slot-number {
+    font-size: 1rem;
+  }
+  .final .tape {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .final .slot {
+    min-height: 5rem;
+  }
+  .final .slot-notes {
+    min-height: 3.5rem;
+  }
+  .final .heading h2 {
+    font-size: 1.35rem;
+  }
 }
 </style>

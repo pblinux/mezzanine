@@ -81,4 +81,24 @@ const outcome = computed(() => {
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* Phones: one line, the last press only */
+@media (max-width: 40rem) {
+  .feedback {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.3rem 0.6rem;
+    border-width: 2px;
+  }
+  .label,
+  .count {
+    display: none;
+  }
+  .press {
+    margin: 0;
+    font-size: 0.9rem;
+  }
+}
 </style>

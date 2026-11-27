@@ -40,6 +40,11 @@ never changes, and after every selection scanning starts again from the first gr
 person doesn't press within two passes over a group's items, scanning returns to the groups, so
 entering the wrong group is never a dead end (`useScanner.ts`, `itemLoops`).
 
+The lit item is always on screen. On a phone the whole session fits in one screen (two columns
+of pads, the phrase as one row of slots, compact controls), and wherever it doesn't, such as a
+phone held sideways, the page scrolls to the lit item each time the highlight moves, instantly,
+without a scrolling animation (`pages/session.vue`).
+
 ## 3. Scan time is adjustable, never fixed
 
 **Why.** Reaction time varies a lot between people and conditions, and over the course of a

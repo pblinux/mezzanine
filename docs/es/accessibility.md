@@ -41,6 +41,11 @@ cambia nunca, y después de cada selección el escaneo vuelve a empezar por el p
 persona no pulsa en dos vueltas por los ítems de un grupo, el escaneo regresa a los grupos, así
 que entrar al grupo equivocado nunca es un callejón sin salida (`useScanner.ts`, `itemLoops`).
 
+El elemento iluminado siempre está en pantalla. En un teléfono toda la sesión cabe en una pantalla
+(pads en dos columnas, la frase en una fila de espacios, controles compactos), y donde no cabe,
+como un teléfono en horizontal, la página se desplaza al elemento iluminado cada vez que el
+resaltado avanza, al instante, sin animación de desplazamiento (`pages/session.vue`).
+
 ## 3. El tiempo de escaneo es ajustable, nunca fijo
 
 **Por qué.** El tiempo de reacción varía mucho entre personas y condiciones, y a lo largo de una

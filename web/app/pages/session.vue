@@ -202,6 +202,13 @@ async function finish(pressLatency: number) {
 // Paused time doesn't count towards response times
 watch(scanner.paused, (paused) => { if (!paused) clock.resume() })
 
+// The lit item must always be on screen, also on a phone or a short window: bring it into view
+// when the highlight moves, instantly (no scrolling animation)
+watch(scanner.highlightedId, async () => {
+  await nextTick()
+  document.querySelector('.scan-target.highlighted')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+})
+
 function onKey(event: KeyboardEvent) {
   if (finished.value) return
   if (event.key === ' ' || event.key === 'Enter') {
@@ -715,5 +722,97 @@ function isHighlighted(id: string) {
   min-height: 1.5em;
   margin: 0;
   color: var(--muted);
+}
+
+/* Phones: the whole instrument fits on one screen, so the lit item is in view without scrolling */
+@media (max-width: 40rem) {
+  .session {
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem 1rem;
+  }
+  .top {
+    font-size: 0.9rem;
+  }
+  .hint {
+    display: none; /* the Esc key is for a facilitator at a keyboard */
+  }
+  .phrase-row {
+    gap: 0.5rem;
+  }
+  .inputs {
+    width: 100%;
+  }
+  .group {
+    padding: 0.5rem 0.6rem 0.75rem;
+  }
+  .group h2 {
+    margin-bottom: 0.4rem;
+    font-size: 1.05rem;
+  }
+  .options,
+  .controls {
+    gap: 0.5rem;
+  }
+  .options.ai {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .options.direct {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .options.direct .option {
+    padding: 0.6rem 0.4rem 0.6rem 1.6rem;
+    font-size: 1.05rem;
+  }
+  .option {
+    padding: 0.5rem 0.5rem 0.5rem 1.9rem;
+    font-size: 1.1rem;
+  }
+  .pad {
+    border-width: 4px;
+  }
+  .option-bar {
+    height: 3.5rem;
+    margin-top: 0.25rem;
+  }
+  .option-drums {
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+  }
+  .option .scan-marker {
+    top: 0.5rem;
+    left: 0.4rem;
+  }
+  .controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .control {
+    min-height: 3rem; /* still a large touch target */
+    padding: 0.4rem 0.3rem 0.4rem 1.25rem;
+    font-size: 0.9rem;
+    line-height: 1.2;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+  .control .scan-marker {
+    top: 0.45rem;
+    left: 0.25rem;
+  }
+  .done {
+    gap: 1rem;
+  }
+  .done h2 {
+    font-size: 1.75rem;
+  }
+  .done-actions {
+    display: grid;
+    width: 100%;
+    gap: 0.6rem;
+  }
+  .done-actions .play,
+  .done-actions button,
+  .done-actions .button {
+    width: 100%;
+    justify-content: center;
+  }
 }
 </style>

@@ -35,6 +35,12 @@ SAMPLINGS = ("backoff", "smoothed")
 
 
 class MarkovModel:
+    """A Markov chain that generates melodies one event at a time, from counts learned on a corpus.
+
+    Probabilities are smoothed (Witten-Bell or Kneser-Ney) so unseen contexts back off to shorter
+    ones; candidates() builds the options of a round.
+    """
+
     def __init__(
         self,
         order: int = 2,
@@ -87,6 +93,7 @@ class MarkovModel:
         return [()] + [(key, *events) for events in recent]
 
     def fit(self, melodies: Sequence[Melody]) -> "MarkovModel":
+        """Count every event after each of its contexts, at every level; returns the model."""
         for melody in melodies:
             step = 0  # melodies start on a bar line
             for i, event in enumerate(melody.events):
@@ -222,6 +229,7 @@ class MarkovModel:
         phrase_length: int | None = None,
         skip_levels: int = 0,
     ) -> Event:
+        """Draw the next event after history, within max_duration steps and the scale."""
         options = self.distribution(history, position, max_duration, scale, phrase_length, skip_levels)
         return rng.choices(list(options), weights=list(options.values()))[0]
 

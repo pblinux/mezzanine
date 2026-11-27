@@ -46,6 +46,7 @@ def chord_name(pitch_classes: frozenset[int]) -> str | None:
 
 
 def chord_pitch_classes(name: str) -> tuple[int, ...]:
+    """Pitch classes of a major, minor or diminished triad by name, root first (e.g. "Am" -> A, C, E)."""
     for quality in ("dim", "m", ""):
         if quality == "" or name.endswith(quality):
             root = name[: len(name) - len(quality)] if quality else name
@@ -162,6 +163,7 @@ class Harmonizer:
         return self.note_weight * sum(steps * self._log_emission[chord][pc] for pc, steps in segment.items()) / total
 
     def segments(self, events: Sequence[Event], bar_length: int) -> list[Counter[int]]:
+        """Sounding pitch classes of each complete half-bar, weighted by duration (and beats)."""
         half = bar_length // 2
         total = sum(e.duration for e in events)
         return [

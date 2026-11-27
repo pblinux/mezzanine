@@ -27,12 +27,16 @@ STYLES = ("folk", "pop", "chorale")  # Nottingham, POP909, Bach chorales
 
 @dataclass(frozen=True)
 class Event:
+    """A note or a rest: the unit the models learn and generate."""
+
     pitch: int | None  # MIDI pitch, or None for a rest
     duration: int  # in grid steps
 
 
 @dataclass
 class Melody:
+    """A monophonic melody from a corpus, transposed to C and starting on a bar line."""
+
     name: str
     events: list[Event]
     start: int  # grid step of the first event, always on a bar line (the corpus aligns bars to step 0)
@@ -63,6 +67,7 @@ def transposition_to_c(key_number: int) -> int:
 
 
 def load_melody(path: Path) -> Melody:
+    """A Nottingham MIDI file as a melody on the sixteenth-note grid, in C, without its pickup."""
     midi = pretty_midi.PrettyMIDI(str(path))
     step = 60 / midi.get_tempo_changes()[1][0] / STEPS_PER_BEAT
     # A few tunes modulate or change meter; the opening key and meter define the tune
@@ -94,6 +99,7 @@ def load_melody(path: Path) -> Melody:
 
 
 def in_split(name: str, split: str) -> bool:
+    """Whether a melody belongs to a split; "development" is train plus validation, "all" everything."""
     if split not in SPLITS:
         raise ValueError(f"Unknown split: {split}")
     if split == "all":

@@ -61,6 +61,7 @@ def phrase_to_midi(
 
 
 def midi_bytes(midi: pretty_midi.PrettyMIDI) -> bytes:
+    """The contents of a standard MIDI file."""
     buffer = io.BytesIO()
     midi.write(buffer)
     return buffer.getvalue()

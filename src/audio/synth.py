@@ -23,9 +23,11 @@ class Synth:
         self._fs.program_select(0, sfid, 0, program)
 
     def note_on(self, pitch: int, velocity: int = 100) -> None:
+        """Start a note; it sounds until note_off."""
         self._fs.noteon(0, pitch, velocity)
 
     def note_off(self, pitch: int) -> None:
+        """Release a note."""
         self._fs.noteoff(0, pitch)
 
     def play_note(self, pitch: int, duration: float, velocity: int = 100) -> None:
@@ -35,6 +37,7 @@ class Synth:
         self.note_off(pitch)
 
     def close(self) -> None:
+        """Stop the audio driver and free the synthesizer."""
         self._fs.delete()
 
     def __enter__(self) -> "Synth":

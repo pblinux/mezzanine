@@ -28,6 +28,8 @@ LONG_NOTE = 2 * STEPS_PER_BEAT  # a half note or longer
 
 @dataclass(frozen=True)
 class DrumHit:
+    """One drum hit on the sixteenth-note grid."""
+
     step: int  # grid steps from the start of the bar (or of the phrase, for whole phrases)
     key: int  # General MIDI percussion key
     velocity: int

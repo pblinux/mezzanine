@@ -56,18 +56,24 @@ DEV_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]  # Nuxt dev ser
 
 
 class EventModel(BaseModel):
+    """A note (MIDI pitch) or a rest (no pitch), lasting a number of sixteenth-note steps."""
+
     pitch: Annotated[int, Field(ge=0, le=127)] | None
     duration: Annotated[int, Field(gt=0)]
 
     @classmethod
     def of(cls, event: Event) -> "EventModel":
+        """The API form of a generator event."""
         return cls(pitch=event.pitch, duration=event.duration)
 
     def to_event(self) -> Event:
+        """The generator form of this event."""
         return Event(self.pitch, self.duration)
 
 
 class ConfigResponse(BaseModel):
+    """What the interface needs to know before a session: grid, limits and choices offered."""
+
     steps_per_beat: int
     bar_length: int
     min_candidates: int
@@ -85,6 +91,8 @@ Style = Literal[STYLES]  # type: ignore[valid-type]
 
 
 class CandidatesRequest(BaseModel):
+    """The phrase so far and how to generate the next bar's options; a seed makes them repeatable."""
+
     history: list[EventModel] = Field(default_factory=list, description="Phrase so far; must end on a bar line")
     count: Annotated[int, Field(ge=MIN_CANDIDATES, le=MAX_CANDIDATES)] = 3
     style: Style = "folk"
@@ -94,41 +102,56 @@ class CandidatesRequest(BaseModel):
 
 
 class ChordModel(BaseModel):
+    """A chord by name (e.g. "C", "Am") and the notes that play it."""
+
     name: str
     pitches: list[int] = Field(description="MIDI pitches to play under the melody, bass first")
 
     @classmethod
     def of(cls, name: str) -> "ChordModel":
+        """A chord with its default voicing."""
         return cls(name=name, pitches=voicing(name))
 
 
 class DrumHitModel(BaseModel):
+    """One drum hit on the sixteenth-note grid."""
+
     step: int = Field(description="Grid steps from the start of the bar (or of the phrase)")
     key: int = Field(description="General MIDI percussion key")
     velocity: int
 
 
 class CandidatesResponse(BaseModel):
+    """The options for the next bar, each with the chords and drums it will be heard with."""
+
     candidates: list[list[EventModel]]
     chords: list[list[ChordModel]] = Field(description="Accompaniment of each candidate, one chord per half-bar")
     drums: list[list[DrumHitModel]] = Field(description="Drums of each candidate, steps from the start of its bar")
 
 
 class DrumsRequest(BaseModel):
+    """A phrase to accompany with drums."""
+
     events: list[EventModel]
     phrase_length: Literal[PHRASE_LENGTHS] = 4  # type: ignore[valid-type]
 
 
 class DrumsResponse(BaseModel):
+    """The drums of a phrase."""
+
     hits: list[DrumHitModel] = Field(description="Drums of every complete bar, steps from the start of the phrase")
 
 
 class HarmonizeRequest(BaseModel):
+    """A phrase to harmonize, with the style whose harmonizer to use."""
+
     events: list[EventModel]
     style: Style = "folk"
 
 
 class ExportRequest(BaseModel):
+    """A finished phrase and how to render it as a file."""
+
     events: list[EventModel] = Field(min_length=1, max_length=2000)
     bpm: Annotated[float, Field(ge=40, le=200)] = 100
     accompaniment: bool = True
@@ -139,10 +162,14 @@ class ExportRequest(BaseModel):
 
 
 class HarmonizeResponse(BaseModel):
+    """The chords of a phrase."""
+
     chords: list[ChordModel] = Field(description="One chord per complete half-bar of the events")
 
 
 class SessionRequest(BaseModel):
+    """A new session: a pseudonymous participant ID (never a name), the condition and the settings."""
+
     # Used in the log file name, so keep it to safe characters
     participant: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")]
     condition: Literal["ai", "direct"]
@@ -150,10 +177,14 @@ class SessionRequest(BaseModel):
 
 
 class SessionResponse(BaseModel):
+    """The ID to log the session's rounds under."""
+
     session_id: str
 
 
 class RoundRequest(BaseModel):
+    """One round of a session: the options shown and what the person did."""
+
     index: Annotated[int, Field(ge=0)]
     options: list[list[EventModel]] = Field(description="Options shown in this round, in scan order")
     action: Literal["select", "regenerate", "replay", "undo", "pause", "quit"]
@@ -168,6 +199,8 @@ class RoundRequest(BaseModel):
 
 
 class EndRequest(BaseModel):
+    """The phrase the person finished with."""
+
     phrase: list[EventModel]
 
 
@@ -210,12 +243,14 @@ def create_app(
     app.add_middleware(CORSMiddleware, allow_origins=DEV_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
     def get_session(session_id: str) -> SessionLogger:
+        """The logger of an open session, or 404."""
         if session_id not in sessions:
             raise HTTPException(404, f"Unknown session: {session_id}")
         return sessions[session_id]
 
     @app.get("/config")
     def config() -> ConfigResponse:
+        """Grid, limits, styles, scales and phrase lengths, plus the options of the direct condition."""
         return ConfigResponse(
             steps_per_beat=STEPS_PER_BEAT,
             bar_length=BAR_LENGTH,
@@ -246,6 +281,13 @@ def create_app(
 
     @app.post("/candidates")
     def candidates(request: CandidatesRequest) -> CandidatesResponse:
+        """Options for the next bar of the phrase.
+
+        The style's model samples twice as many bars as requested and keeps the most different
+        ones, within the scale and aware of where the bar falls in the phrase. Each option comes
+        with the chords and drums it would be heard with, so what the person hears while choosing
+        is what the phrase will keep.
+        """
         if sum(e.duration for e in request.history) % BAR_LENGTH:
             raise HTTPException(422, "The history must end on a bar line")
         history = [e.to_event() for e in request.history]
@@ -312,6 +354,7 @@ def create_app(
 
     @app.post("/sessions", status_code=201)
     def start_session(request: SessionRequest) -> SessionResponse:
+        """Open a session log; the model settings are recorded with the client's ones."""
         session_id = uuid4().hex
         config = {
             **request.config,
@@ -328,6 +371,7 @@ def create_app(
 
     @app.post("/sessions/{session_id}/rounds", status_code=204)
     def log_round(session_id: str, request: RoundRequest) -> None:
+        """Append one round to the session log."""
         log = get_session(session_id)
         if (request.action == "select") != (request.selected is not None):
             raise HTTPException(422, "selected is required for 'select' and only allowed there")
@@ -346,6 +390,7 @@ def create_app(
 
     @app.post("/sessions/{session_id}/end", status_code=204)
     def end_session(session_id: str, request: EndRequest) -> None:
+        """Record the final phrase and close the session log."""
         get_session(session_id).end([e.to_event() for e in request.phrase])
         del sessions[session_id]
 

@@ -79,6 +79,7 @@ def load_song(song_dir: Path) -> list[Melody]:
     beat_index = np.arange(len(beat_times))
 
     def to_step(seconds: float) -> int:
+        """Seconds to sixteenth-note steps, following the annotated beats (tempo may drift)."""
         return int(round(float(np.interp(seconds, beat_times, beat_index)) * STEPS_PER_BEAT))
 
     quantized = []
@@ -101,6 +102,7 @@ def load_song(song_dir: Path) -> list[Melody]:
 
     # Group consecutive bars into segments, split at meter changes and instrumental breaks
     def bar_notes(start: int) -> list[tuple[int, int, int]]:
+        """Quantized notes that start in the bar beginning at this step."""
         return [n for n in quantized if start <= n[0] < start + BAR]
 
     segments: list[list[tuple[int, list]]] = [[]]

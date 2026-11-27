@@ -21,6 +21,12 @@ def _to_json(value: Any) -> Any:
 
 
 class SessionLogger:
+    """Writes one session to its own file, a record per line, as it happens.
+
+    The file is named after the start time, the participant ID and the condition, and is created
+    in exclusive mode, so an existing session is never overwritten.
+    """
+
     def __init__(
         self,
         participant: str,
@@ -38,6 +44,7 @@ class SessionLogger:
         self._write("start", participant=participant, condition=condition, config=config, session_id=session_id)
 
     def elapsed(self) -> float:
+        """Seconds since the session started, from a monotonic clock."""
         return time.monotonic() - self._t0
 
     def round(
@@ -69,6 +76,7 @@ class SessionLogger:
         )
 
     def end(self, phrase: list) -> None:
+        """Record the final phrase and close the file."""
         self._write("end", phrase=phrase)
         self._file.close()
 

@@ -15,4 +15,5 @@ SCALES: dict[str, frozenset[int] | None] = {
 
 
 def in_scale(event: Event, scale: frozenset[int] | None) -> bool:
+    """Whether an event may be played in a scale: rests always, notes if their pitch class is in it."""
     return scale is None or event.pitch is None or event.pitch % 12 in scale

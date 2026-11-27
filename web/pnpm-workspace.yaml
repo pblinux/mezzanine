@@ -2,3 +2,7 @@ allowBuilds:
   esbuild: true
   # Pulled in as a peer of @axe-core/puppeteer; the audit uses an installed browser, so skip its download
   puppeteer: false
+
+overrides:
+  # spessasynth_lib 4.3 imports exports that spessasynth_core 4.4 removed; keep the version it was built with
+  spessasynth_core: 4.3.22

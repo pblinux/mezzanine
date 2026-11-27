@@ -15,7 +15,8 @@ dentro". Los tiempos son una guía.
 - [ ] Un ensayo completo con cronómetro, en la misma laptop, con los mismos parlantes y, si se
       puede, con una luz parecida a la de la sala.
 - [ ] La EP-40 probada con la laptop por USB-C en Chrome. En su modo por defecto recibe todos los
-      canales y cada nota toca un pad (envía los pads por el canal 1, notas alrededor de 36–47),
+      canales y cada nota toca un pad fijo, sin importar el canal ni el grupo abierto (36–47 grupo
+      A, 48–59 B, 60–71 C, 72–83 D; sus pads envían por el canal 1),
       así que: "Tocar la música en" la EP-40 con melodía y acordes en este computador y la batería
       en un canal, y el mapa de batería aprendido (golpear los pads de bombo, caja y hi-hat; al
       menos esos tres). Cualquier pad sirve como pulsador. MIDI thru apagado. Con carga, y con su

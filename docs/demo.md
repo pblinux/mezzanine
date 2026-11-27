@@ -12,7 +12,8 @@ the presentation: slides, if any, only support the "under the hood" part. Times 
 - [ ] `cd web && pnpm build` with the final code.
 - [ ] One full rehearsal with a timer, on the same laptop, speakers and room light if possible.
 - [ ] EP-40 tested with the laptop by USB-C in Chrome. In its default mode it receives every
-      channel and each note plays a pad (it sends pads on channel 1, notes around 36–47), so:
+      channel and each note plays a fixed pad, whatever the channel or the open group (36–47
+      group A, 48–59 B, 60–71 C, 72–83 D; its pads send on channel 1), so:
       "Play the music on" EP-40 with melody and chords on this computer and drums on a channel,
       and the drum map learned (hit the kick, snare and hi-hat pads; at least those three). Any
       pad works as the switch. MIDI thru off. Charged, and its volume and the laptop's balanced.

@@ -89,6 +89,13 @@ at 18 px. Measured contrast ratios of the palette (`main.css`):
 | Accent `#0b4f8a` on white | 8.4:1 |
 | Error `#a10000` on background | 7.4:1 |
 | Borders `#6b6b6b` on background (non-text, 3:1 required) | 4.7:1 |
+| Option colors on white: blue `#1d4ed8`, orange `#c2410c`, green `#047857`, purple `#7e22ce` | 6.7, 5.2, 5.5 and 7.0:1 |
+| Text `#1a1a1a` on the options' light tints | 15.2:1 or more |
+
+Each AI option has its own color (its label, notes, top edge and a light tint), and the bars of
+the phrase keep the color of the option they were chosen from, so the phrase shows how it was
+built. Options are always numbered, so the color is never the only way to tell them apart, and
+the highlighted option still turns black and yellow, the strongest cue on screen.
 
 ## 7. No flashing or fast animation
 

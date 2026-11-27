@@ -13,6 +13,16 @@
   --highlight-bg: #111111;
   --highlight-text: #ffd84d;
   --danger: #a10000;
+  /* One color per AI option, also used for the bars chosen from it. Each is at least 4.5:1 on
+     white and on its tint, and options are always numbered too, so color is never the only cue */
+  --option-1: #1d4ed8;
+  --option-1-tint: #eef4ff;
+  --option-2: #c2410c;
+  --option-2-tint: #fdf0e8;
+  --option-3: #047857;
+  --option-3-tint: #e9f7f1;
+  --option-4: #7e22ce;
+  --option-4-tint: #f5edfc;
   --radius: 0.75rem;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 18px;
@@ -94,3 +104,24 @@ button.secondary,
   background: var(--surface);
   color: var(--accent);
 }
+
+/* Option colors: set --color and --tint from the option's number */
+.color-1 { --color: var(--option-1); --tint: var(--option-1-tint); }
+.color-2 { --color: var(--option-2); --tint: var(--option-2-tint); }
+.color-3 { --color: var(--option-3); --tint: var(--option-3-tint); }
+.color-4 { --color: var(--option-4); --tint: var(--option-4-tint); }
+
+/* Decorative brand stripe in the four option colors */
+.brand-stripe {
+  display: flex;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  overflow: hidden;
+}
+.brand-stripe span {
+  flex: 1;
+}
+.brand-stripe span:nth-child(1) { background: var(--option-1); }
+.brand-stripe span:nth-child(2) { background: var(--option-2); }
+.brand-stripe span:nth-child(3) { background: var(--option-3); }
+.brand-stripe span:nth-child(4) { background: var(--option-4); }

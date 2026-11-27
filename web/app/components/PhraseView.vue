@@ -5,6 +5,8 @@ const props = defineProps<{
   events: NoteEvent[]
   barLength: number
   phraseLength: number
+  /** Color number (1–4) of each bar, from the option it was chosen from; none for plain bars. */
+  barColors?: number[]
 }>()
 
 const { t } = useI18n()
@@ -51,6 +53,7 @@ const bars = computed(() => {
         v-for="(bar, i) in bars"
         :key="i"
         class="bar"
+        :class="barColors?.[i] ? `colored color-${barColors[i]}` : ''"
         :aria-label="t('phrase.barAria', { n: i + 1, notes: describe(bar) })"
       >
         <BarView :events="bar" :steps="barLength" />
@@ -80,6 +83,11 @@ const bars = computed(() => {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.bar.colored {
+  border-color: var(--color);
+  background: var(--tint);
+  color: var(--color);
 }
 .bar {
   width: 9rem;

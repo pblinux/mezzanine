@@ -96,6 +96,14 @@ alto y el texto parte de 18 px. Contraste medido de la paleta (`main.css`):
 | Acento `#0b4f8a` sobre blanco | 8.4:1 |
 | Error `#a10000` sobre el fondo | 7.4:1 |
 | Bordes `#6b6b6b` sobre el fondo (no texto, se exige 3:1) | 4.7:1 |
+| Colores de las opciones sobre blanco: azul `#1d4ed8`, naranja `#c2410c`, verde `#047857`, morado `#7e22ce` | 6.7, 5.2, 5.5 y 7.0:1 |
+| Texto `#1a1a1a` sobre los tintes claros de las opciones | 15.2:1 o más |
+
+Cada opción de la IA tiene su color (su etiqueta, sus notas, el borde superior y un tinte claro),
+y los compases de la frase conservan el color de la opción de la que se eligieron, así que la frase
+muestra cómo se construyó. Las opciones siempre van numeradas, así que el color nunca es la única
+forma de distinguirlas, y la opción resaltada sigue volviéndose negra y amarilla, la señal más
+fuerte de la pantalla.
 
 ## 7. Sin parpadeos ni animaciones rápidas
 

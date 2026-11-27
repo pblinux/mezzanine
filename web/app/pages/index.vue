@@ -157,6 +157,9 @@ watch(() => settings.value.locale, save)
 <template>
   <main class="setup">
     <h1>Mezzanine</h1>
+    <div class="brand-stripe title-stripe" aria-hidden="true">
+      <span /><span /><span /><span />
+    </div>
     <p class="intro">
       {{ t('setup.intro') }}
     </p>
@@ -471,6 +474,10 @@ h1 {
   margin: 0 0 0.5rem;
   font-size: 2.5rem;
 }
+.title-stripe {
+  max-width: 12rem;
+  margin-bottom: 1rem;
+}
 .intro {
   margin-top: 0;
   font-size: 1.15rem;
@@ -506,6 +513,11 @@ legend {
   font-weight: 700;
   font-size: 1.1rem;
 }
+/* Each section gets a color from the option palette, as a thick top edge (decorative) */
+form > fieldset:nth-of-type(4n + 1) { border-top: 0.4rem solid var(--option-1); }
+form > fieldset:nth-of-type(4n + 2) { border-top: 0.4rem solid var(--option-2); }
+form > fieldset:nth-of-type(4n + 3) { border-top: 0.4rem solid var(--option-3); }
+form > fieldset:nth-of-type(4n + 4) { border-top: 0.4rem solid var(--option-4); }
 label {
   display: grid;
   gap: 0.25rem;

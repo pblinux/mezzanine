@@ -25,6 +25,8 @@ const instruments = instrumentsFor(settings.value.style, { melody: settings.valu
 const sessionId = ref('')
 /** Every choice made: a bar in the AI condition, a single note in the direct one. */
 const choices = ref<NoteEvent[][]>([])
+/** Which option (0-based) each choice came from, to color the phrase by it. */
+const choiceIndices = ref<number[]>([])
 const options = ref<NoteEvent[][]>([])
 /** Accompaniment of each AI option, one chord per half-bar. */
 const optionChords = ref<Chord[][]>([])
@@ -151,6 +153,7 @@ async function onSelect(group: ScanGroup, item: ScanItem, pressLatency: number) 
     const index = group.items.indexOf(item)
     log('select', index, pressLatency)
     choices.value.push(options.value[index]!)
+    choiceIndices.value.push(index)
     if (isAi) await loadOptions()
     return
   }
@@ -165,6 +168,7 @@ async function onSelect(group: ScanGroup, item: ScanItem, pressLatency: number) 
       break
     case 'undo':
       log('undo', null, pressLatency)
+      choiceIndices.value.pop()
       if (choices.value.pop() && isAi) await loadOptions()
       break
     case 'pause':
@@ -347,6 +351,9 @@ function isHighlighted(id: string) {
         {{ cameraStatusText }}
       </span>
     </header>
+    <div class="brand-stripe" aria-hidden="true">
+      <span /><span /><span /><span />
+    </div>
 
     <div v-if="startError" class="start-error" role="alert">
       <p>{{ startError }}</p>
@@ -357,7 +364,12 @@ function isHighlighted(id: string) {
 
     <div v-if="config" class="phrase-row">
       <div class="phrase-area">
-        <PhraseView :events="phrase" :bar-length="config.bar_length" :phrase-length="settings.phraseLength" />
+        <PhraseView
+          :events="phrase"
+          :bar-length="config.bar_length"
+          :phrase-length="settings.phraseLength"
+          :bar-colors="isAi ? choiceIndices.map(i => i + 1) : []"
+        />
       </div>
       <div v-if="!finished && !startError" class="inputs">
         <InputFeedback
@@ -397,7 +409,7 @@ function isHighlighted(id: string) {
             v-for="(option, i) in options"
             :key="i"
             class="scan-target option"
-            :class="{ highlighted: isHighlighted(`option-${i}`) }"
+            :class="[{ highlighted: isHighlighted(`option-${i}`) }, isAi ? `colored color-${i + 1}` : '']"
             :aria-current="isHighlighted(`option-${i}`) ? 'true' : undefined"
             :aria-label="isAi ? t('session.optionAria', { n: i + 1, notes: describe(option) }) : optionLabel(option, i)"
           >
@@ -582,6 +594,14 @@ function isHighlighted(id: string) {
   box-shadow: none;
   background: var(--surface);
   color: var(--text);
+}
+/* AI options in their own color: label, notes, a thick top edge and a light tint. The
+   highlighted option still turns black and yellow, the strongest cue on screen */
+.option.colored:not(.highlighted),
+.group.highlighted .option.colored:not(.highlighted) {
+  border-top: 0.6rem solid var(--color);
+  background: var(--tint);
+  color: var(--color);
 }
 
 .paused {

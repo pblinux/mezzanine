@@ -207,11 +207,19 @@ cd web && pnpm install && pnpm dev
 cd web && pnpm build && pnpm preview
 ```
 
+## Documentation
+
+Each document is in English, with a Spanish version under `docs/es/`.
+
+- [Alignment with the approved proposal](docs/proposal-alignment.md): what was delivered for each
+  objective, experiment and metric, and why anything changed.
+
 ## Repository structure
 
 ```
 mezzanine/
 ├── data/                # downloaded corpus and SoundFont (gitignored)
+├── docs/                # project documents (English; Spanish in docs/es/)
 ├── src/                 # Python package, imported as `mezzanine`
 │   ├── input/           # simulated switch + timed scanning
 │   ├── generator/       # generative model (Markov chain)

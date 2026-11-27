@@ -38,6 +38,8 @@ principles, data and evaluation plan. This file only holds working instructions.
   exception is the interface's translations: every user-facing string of the web app lives in
   `web/i18n/locales/<lang>.json` (English and Spanish today), never hard-coded in components.
   New languages should be reviewed by a native speaker before being used with participants.
+- Project documents live in `docs/<name>.md` (English) with a Spanish translation in
+  `docs/es/<name>.md`; keep both in sync when either changes.
 - Commits follow Conventional Commits and never include Claude attribution or co-author lines.
 - Code lives in `src/<module>` and is imported as `mezzanine.<module>` (see `pyproject.toml`).
 - Downloaded data lives in `data/` and is gitignored; `scripts/download_data.py` recreates it.

@@ -132,8 +132,12 @@ touching components.
 
 ## Verification
 
-- **Automated audit:** axe-core (WCAG 2.2 AA rules) on four interface states: no violations
-  (2026-10-06).
+- **Automated audit:** `web/scripts/audit-a11y.mjs` (`pnpm audit:a11y`) runs axe-core 4.14.1 with
+  the WCAG 2.0–2.2 A and AA rules and best practices on seven states of the interface (setup,
+  calibration, camera setup, and a session scanning groups, scanning options, paused and
+  finished), in English and Spanish, driving a real session with the keyboard switch. Result on
+  2026-11-26: no violations in any of the 14 checks. (A first audit on 2026-10-06 covered four
+  states.)
 - **Keyboard only:** the whole app can be used without a mouse.
 - **Not yet verified with users:** whether these defaults (scan time, hold time, two item passes)
   suit people with motor disabilities needs the pilot with users planned after this project.

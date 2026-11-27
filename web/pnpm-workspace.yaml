@@ -1,2 +1,4 @@
 allowBuilds:
   esbuild: true
+  # Pulled in as a peer of @axe-core/puppeteer; the audit uses an installed browser, so skip its download
+  puppeteer: false

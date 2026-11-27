@@ -139,8 +139,12 @@ puede agregar un idioma, revisado por una persona nativa, sin tocar los componen
 
 ## Verificación
 
-- **Auditoría automática:** axe-core (reglas WCAG 2.2 AA) en cuatro estados de la interfaz: sin
-  violaciones (2026-10-06).
+- **Auditoría automática:** `web/scripts/audit-a11y.mjs` (`pnpm audit:a11y`) corre axe-core 4.14.1
+  con las reglas A y AA de WCAG 2.0–2.2 y las buenas prácticas en siete estados de la interfaz
+  (preparación, calibración, configuración de la cámara, y una sesión escaneando grupos,
+  escaneando opciones, en pausa y terminada), en inglés y español, manejando una sesión real con
+  el switch de teclado. Resultado del 2026-11-26: ninguna violación en los 14 chequeos. (Una
+  primera auditoría, el 2026-10-06, cubrió cuatro estados.)
 - **Solo teclado:** toda la aplicación se puede usar sin ratón.
 - **Aún no verificado con usuarios:** si estos valores por defecto (tiempo de escaneo, tiempo de
   sostener el gesto, dos vueltas por ítem) sirven a personas con discapacidad motriz requiere el

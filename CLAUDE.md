@@ -60,6 +60,7 @@ cd web && pnpm dev                           # scanning interface on :3000 (need
 cd web && pnpm build && pnpm preview         # production build, for demos
 cd web && pnpm test                          # frontend unit tests (Vitest)
 cd web && pnpm typecheck
+cd web && CHROME_PATH=... pnpm audit:a11y  # axe audit of every UI state (API + preview running)
 ```
 
 The API trains a model and a harmonizer per style at startup (about 15 s). The Bach chorales come from the music21 package; they are parsed once and cached in `data/cache`.

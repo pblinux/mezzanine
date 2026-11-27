@@ -205,6 +205,9 @@ cd web && pnpm install && pnpm dev
 
 # For a demo: a production build of the interface (faster and steadier than the dev server)
 cd web && pnpm build && pnpm preview
+
+# Accessibility audit (axe-core) of every interface state, with the API and the preview running
+cd web && CHROME_PATH=/path/to/chrome pnpm audit:a11y
 ```
 
 ## Documentation

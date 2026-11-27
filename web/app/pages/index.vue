@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from '~/composables/useSettings'
 import { GESTURES } from '~/utils/gesture'
 import { INSTRUMENTS, instrumentsFor, STYLE_INSTRUMENTS, type Instrument } from '~/utils/instruments'
 import { stepSeconds, type NoteEvent } from '~/utils/music'
+import { DRUM_SOUNDS, GENERAL_MIDI_DRUMS, type DrumSound } from '~/utils/midi'
 
 const { t } = useI18n()
 useHead({ title: () => t('setup.pageTitle') })
@@ -97,6 +98,41 @@ const usesMidi = computed(() => settings.value.midiInput || !!settings.value.mid
 onMounted(() => {
   if (usesMidi.value) midi.connect()
 })
+
+// Drum map: which pad of the device plays each drum sound, learned by hitting the pad
+const DRUM_SOUND_NAMES = Object.keys(DRUM_SOUNDS) as DrumSound[]
+const learning = ref<DrumSound | null>(null)
+let stopLearning = () => {}
+
+function learnDrum(sound: DrumSound) {
+  stopLearning()
+  if (learning.value === sound) { // pressed again: cancel
+    learning.value = null
+    return
+  }
+  learning.value = sound
+  stopLearning = midi.listen('', (note) => {
+    settings.value.midiDrumMap[sound] = note
+    learning.value = null
+    stopLearning()
+  })
+}
+
+/** Play one drum sound on the device, to check the map. */
+function tryDrum(sound: DrumSound) {
+  const output = midi.output(settings.value.midiOutputId)
+  const channel = settings.value.midiChannels.drums
+  if (!output || !channel) return
+  const note = settings.value.midiDrumMap[sound]
+  output.send([0x90 | (channel - 1), note, 110])
+  output.send([0x80 | (channel - 1), note, 0], performance.now() + 250)
+}
+
+function resetDrumMap() {
+  settings.value.midiDrumMap = { ...GENERAL_MIDI_DRUMS }
+}
+
+onBeforeUnmount(() => stopLearning())
 
 // Sounds: each style has its instruments, which the facilitator can change and listen to
 const INSTRUMENT_NAMES = Object.keys(INSTRUMENTS) as Instrument[]
@@ -299,6 +335,30 @@ watch(() => settings.value.locale, save)
                 </option>
               </select>
             </label>
+            <fieldset v-if="settings.midiChannels.drums" class="drum-map">
+              <legend>{{ t('midi.drumMap') }}</legend>
+              <p class="help-inline">
+                {{ t('midi.drumMapHelp') }}
+              </p>
+              <div v-for="sound in DRUM_SOUND_NAMES" :key="sound" class="drum-row">
+                <label :for="`drum-${sound}`">{{ t(`midi.drum.${sound}`) }}</label>
+                <input :id="`drum-${sound}`" v-model.number="settings.midiDrumMap[sound]" type="number" min="0" max="127" required>
+                <button type="button" class="secondary" :aria-pressed="learning === sound" @click="learnDrum(sound)">
+                  {{ learning === sound ? t('midi.learning') : t('midi.learn') }}
+                </button>
+                <button type="button" class="secondary" @click="tryDrum(sound)">
+                  {{ t('midi.tryDrum') }}
+                </button>
+              </div>
+              <p class="sr-only" aria-live="polite">
+                {{ learning ? t('midi.learningFor', { sound: t(`midi.drum.${learning}`) }) : '' }}
+              </p>
+              <div>
+                <button type="button" class="secondary" @click="resetDrumMap">
+                  {{ t('midi.resetDrumMap') }}
+                </button>
+              </div>
+            </fieldset>
           </template>
         </template>
       </fieldset>
@@ -501,6 +561,25 @@ input[type='radio'],
 input[type='checkbox'] {
   width: 1.5rem;
   height: 1.5rem;
+}
+.drum-map {
+  margin: 0;
+  gap: 0.75rem;
+}
+.drum-row {
+  display: grid;
+  grid-template-columns: 8rem 6rem auto auto;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: start;
+}
+.drum-row label {
+  font-weight: 600;
+}
+@media (max-width: 36rem) {
+  .drum-row {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 .actions {
   display: flex;

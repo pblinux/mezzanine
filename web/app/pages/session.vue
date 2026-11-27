@@ -244,7 +244,7 @@ function startMidi() {
       if (!finished.value) scanner.press('midi', String(note))
     })
   }
-  if (midiOutputId) audio.routeToMidi(midi.output(midiOutputId), settings.value.midiChannels)
+  if (midiOutputId) audio.routeToMidi(midi.output(midiOutputId), settings.value.midiChannels, settings.value.midiDrumMap)
 }
 
 function stopMidi() {

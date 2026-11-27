@@ -40,3 +40,17 @@ def test_same_bar_same_drums_and_phrase_offsets():
     phrase = drum_phrase(FOUR_QUARTERS * 2 + [Event(60, 8)], 4)  # 2 complete bars and half a bar
     assert max(h.step for h in phrase) < 2 * BAR
     assert [h for h in phrase if h.step >= BAR][0].step == BAR
+
+
+def test_web_drum_sounds_match_the_generator():
+    """The interface maps these keys to a device's pads, so both lists must agree."""
+    import re
+    from pathlib import Path
+
+    from mezzanine.generator import drums
+
+    source = (Path(__file__).resolve().parents[1] / "web" / "app" / "utils" / "midi.ts").read_text()
+    block = re.search(r"DRUM_SOUNDS = \{(.*?)\}", source, re.S).group(1)
+    web_keys = {int(key) for key in re.findall(r":\s*(\d+)", block)}
+    generator_keys = {drums.KICK, drums.SNARE, drums.CLOSED_HAT, drums.CRASH, drums.LOW_TOM, drums.MID_TOM, drums.HIGH_TOM}
+    assert web_keys == generator_keys

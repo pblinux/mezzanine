@@ -1,6 +1,7 @@
 import type { Condition, Scale, Style } from './useApi'
 import type { MidiChannels } from './useAudio'
 import type { Instrument } from '~/utils/instruments'
+import { GENERAL_MIDI_DRUMS, type DrumMap } from '~/utils/midi'
 import type { Calibration } from '~/utils/calibration'
 import { DEFAULT_HOLD_MS, type CameraCalibration, type Gesture } from '~/utils/gesture'
 
@@ -53,6 +54,8 @@ export interface Settings {
   midiOutputId: string
   /** MIDI channel of each part on that output; 0 keeps the part on this computer. */
   midiChannels: MidiChannels
+  /** The note that plays each drum sound on the MIDI output (General MIDI by default). */
+  midiDrumMap: DrumMap
 }
 
 function browserLocale(): Locale {
@@ -86,6 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
   midiInputId: '',
   midiOutputId: '',
   midiChannels: { melody: 1, chords: 2, drums: 10 },
+  midiDrumMap: { ...GENERAL_MIDI_DRUMS },
 }
 
 const STORAGE_KEY = 'mezzanine.settings'

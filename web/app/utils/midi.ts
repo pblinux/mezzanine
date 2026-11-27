@@ -33,3 +33,29 @@ export class EchoFilter {
 export function channelOf(data: ArrayLike<number>): number {
   return (data[0]! & 0x0f) + 1
 }
+
+/**
+ * The drum sounds the generator plays, with their General MIDI percussion keys (the same as
+ * src/generator/drums.py). A device with its own kit gets a note per sound instead: a drum map.
+ */
+export const DRUM_SOUNDS = {
+  kick: 36,
+  snare: 38,
+  hat: 42,
+  crash: 49,
+  highTom: 50,
+  midTom: 47,
+  lowTom: 45,
+} as const
+
+export type DrumSound = keyof typeof DRUM_SOUNDS
+/** The device note that plays each drum sound. */
+export type DrumMap = Record<DrumSound, number>
+
+export const GENERAL_MIDI_DRUMS: DrumMap = { ...DRUM_SOUNDS }
+
+/** The device note for a General MIDI drum key: the mapped one, or the key itself if unmapped. */
+export function mapDrumKey(key: number, map: DrumMap): number {
+  const sound = (Object.keys(DRUM_SOUNDS) as DrumSound[]).find(s => DRUM_SOUNDS[s] === key)
+  return sound ? map[sound] : key
+}

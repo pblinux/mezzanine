@@ -1,6 +1,7 @@
 import { WorkletSynthesizer } from 'spessasynth_lib'
 import processorUrl from 'spessasynth_lib/dist/spessasynth_processor.min.js?url'
 import { INSTRUMENTS, type Instruments } from '~/utils/instruments'
+import { GENERAL_MIDI_DRUMS, mapDrumKey, type DrumMap } from '~/utils/midi'
 import type { Chord, DrumHit, NoteEvent } from '~/utils/music'
 
 const CHANNEL = 0
@@ -42,9 +43,12 @@ export interface MidiChannels {
 // Optional MIDI output: parts with a channel play on the device instead of the SoundFont
 let midiOutput: MIDIOutput | null = null
 let midiChannelOf: Record<number, number> = {} // synth channel -> MIDI channel (1–16)
+let midiDrumMap: DrumMap = GENERAL_MIDI_DRUMS // which device note plays each drum sound
 const midiSounding = new Map<string, NoteMessage>() // MIDI notes started and not yet released
 
 function sendMidi(message: NoteMessage, channel: number) {
+  // Drum hits play the device's own kit: each sound goes to the note it was mapped to
+  if (message.channel === DRUM_CHANNEL) message = { ...message, pitch: mapDrumKey(message.pitch, midiDrumMap) }
   // Web Audio and Web MIDI use different clocks: convert the audio time to performance time
   const at = performance.now() + (message.time - context!.currentTime) * 1000
   const status = (message.on ? 0x90 : 0x80) | (channel - 1)
@@ -201,11 +205,13 @@ export function useAudio() {
 
   /**
    * Play the music's parts on a MIDI device: each part with a channel goes to it, the rest stay
-   * on this computer. Scanning cues always sound here. Pass null to play everything here.
+   * on this computer, and drum sounds go to the notes of the drum map. Scanning cues always
+   * sound here. Pass null to play everything here.
    */
-  function routeToMidi(output: MIDIOutput | null, channels?: MidiChannels) {
+  function routeToMidi(output: MIDIOutput | null, channels?: MidiChannels, drumMap: DrumMap = GENERAL_MIDI_DRUMS) {
     stop()
     midiOutput = output
+    midiDrumMap = drumMap
     midiChannelOf = output && channels
       ? { [CHANNEL]: channels.melody, [CHORD_CHANNEL]: channels.chords, [DRUM_CHANNEL]: channels.drums }
       : {}

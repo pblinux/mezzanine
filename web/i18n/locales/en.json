@@ -191,7 +191,23 @@
     "ready": "MIDI switch ready",
     "playingOn": "Music on {device}",
     "notConnected": "MIDI device not connected",
-    "outputMissing": "MIDI device not found: music plays on this computer"
+    "outputMissing": "MIDI device not found: music plays on this computer",
+    "drumMap": "Drum notes on the device",
+    "drumMapHelp": "Choose the pad that plays each drum sound: press “Learn” and hit the pad, or type its note. “Try” plays it on the device.",
+    "learn": "Learn",
+    "learning": "Hit the pad…",
+    "learningFor": "Hit the pad for {sound}",
+    "tryDrum": "Try",
+    "resetDrumMap": "Back to General MIDI notes",
+    "drum": {
+      "kick": "Kick",
+      "snare": "Snare",
+      "hat": "Hi-hat",
+      "crash": "Crash",
+      "highTom": "High tom",
+      "midTom": "Mid tom",
+      "lowTom": "Low tom"
+    }
   },
   "gestureMonitor": {
     "heading": "Camera switch",

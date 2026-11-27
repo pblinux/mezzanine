@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { channelOf, EchoFilter, isNoteOn } from '../app/utils/midi'
+import { channelOf, DRUM_SOUNDS, EchoFilter, GENERAL_MIDI_DRUMS, isNoteOn, mapDrumKey } from '../app/utils/midi'
 
 describe('isNoteOn', () => {
   it('accepts note-ons on any channel', () => {
@@ -42,5 +42,15 @@ describe('EchoFilter', () => {
     filter.noteSent(2, 64, 2000) // scheduled for later
     expect(filter.isEcho(2, 64, 1950)).toBe(true)
     expect(filter.isEcho(2, 64, 1700)).toBe(false)
+  })
+})
+
+describe('mapDrumKey', () => {
+  it('sends each drum sound to the note it was mapped to', () => {
+    const map = { ...GENERAL_MIDI_DRUMS, kick: 40, snare: 41 }
+    expect(mapDrumKey(DRUM_SOUNDS.kick, map)).toBe(40)
+    expect(mapDrumKey(DRUM_SOUNDS.snare, map)).toBe(41)
+    expect(mapDrumKey(DRUM_SOUNDS.hat, map)).toBe(42) // unchanged
+    expect(mapDrumKey(99, map)).toBe(99) // not a generated drum sound
   })
 })

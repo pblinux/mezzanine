@@ -191,7 +191,23 @@
     "ready": "Pulsador MIDI listo",
     "playingOn": "Música en {device}",
     "notConnected": "Dispositivo MIDI no conectado",
-    "outputMissing": "No se encontró el dispositivo MIDI: la música suena en este computador"
+    "outputMissing": "No se encontró el dispositivo MIDI: la música suena en este computador",
+    "drumMap": "Notas de la batería en el dispositivo",
+    "drumMapHelp": "Elige el pad que toca cada sonido de batería: presiona “Aprender” y golpea el pad, o escribe su nota. “Probar” lo toca en el dispositivo.",
+    "learn": "Aprender",
+    "learning": "Golpea el pad…",
+    "learningFor": "Golpea el pad para {sound}",
+    "tryDrum": "Probar",
+    "resetDrumMap": "Volver a las notas General MIDI",
+    "drum": {
+      "kick": "Bombo",
+      "snare": "Caja",
+      "hat": "Hi-hat",
+      "crash": "Platillo",
+      "highTom": "Tom agudo",
+      "midTom": "Tom medio",
+      "lowTom": "Tom grave"
+    }
   },
   "gestureMonitor": {
     "heading": "Pulsador por cámara",

@@ -67,35 +67,42 @@ nothing moves or sounds; the next press resumes scanning from the first group.
 color change, and people who can't watch the screen all the time need to hear where the
 highlight is. WCAG 1.4.1 (Use of Color) asks that color not be the only cue.
 
-**How.** The highlighted item changes in four ways at once: a thick dark ring, inverted colors
-(yellow on black), a ▶ marker, and a short click sound. Selecting plays a distinct three-note
-sound. Musical options play their bar when highlighted, and other items are read aloud by the
-optional voice, in the interface language. A screen-reader live region announces what is
-highlighted (`web/app/assets/main.css`, `useAudio.ts`, `useSpeech.ts`, `pages/session.vue`).
+**How.** The highlighted item changes in four ways at once: a thick ink ring, a fill (an option
+pad fills with its own color and its text turns white, like a pad lighting up on an instrument;
+other items fill with ink), a ▶ marker, and a short click sound. A setting switches to a neutral
+highlight, black with yellow text for every item, for people who find it easier to follow one
+fixed contrast. Selecting plays a distinct three-note sound. Musical options play their bar when
+highlighted, and other items are read aloud by the optional voice, in the interface language. A
+screen-reader live region announces what is highlighted (`web/app/assets/main.css`,
+`useAudio.ts`, `useSpeech.ts`, `pages/session.vue`).
 
 ## 6. Large targets with WCAG AA contrast
 
 **Why.** Large targets help people with limited vision and people who use a pointer with tremor
 or poor precision; AA contrast (4.5:1 for text) keeps text readable for people with low vision.
 
-**How.** Options and controls are large cards; buttons are at least 3 rem high, and text starts
-at 18 px. Measured contrast ratios of the palette (`main.css`):
+**How.** Options are large pads and controls large buttons; buttons are at least 3 rem high, and
+text starts at 18 px. The typeface is Atkinson Hyperlegible Next, designed by the Braille
+Institute for readers with low vision (distinct letterforms such as I, l and 1, or 0 and O),
+served with the app so it works offline. Measured contrast ratios of the palette (`main.css`):
 
 | Pair | Ratio |
 |---|---|
-| Text `#1a1a1a` on background `#f4f1ea` | 15.4:1 |
-| Highlighted text `#ffd84d` on `#111111` | 13.7:1 |
-| Secondary text `#4a4a4a` on background | 7.9:1 |
-| Accent `#0b4f8a` on white | 8.4:1 |
-| Error `#a10000` on background | 7.4:1 |
-| Borders `#6b6b6b` on background (non-text, 3:1 required) | 4.7:1 |
-| Option colors on white: blue `#1d4ed8`, orange `#c2410c`, green `#047857`, purple `#7e22ce` | 6.7, 5.2, 5.5 and 7.0:1 |
-| Text `#1a1a1a` on the options' light tints | 15.2:1 or more |
+| Ink text `#1b1d3a` on the background `#e7ecf3` | 13.8:1 |
+| Ink text on white | 16.4:1 |
+| Secondary text `#4a5068` on the background | 6.7:1 |
+| White text on a lit pad: blue `#1d4ed8`, orange `#c2410c`, green `#047857`, purple `#7e22ce` | 6.7, 5.2, 5.5 and 7.0:1 |
+| Pad colors (labels, notes, edges) on white | 6.7, 5.2, 5.5 and 7.0:1 |
+| White text on a lit control (ink) | 16.4:1 |
+| Neutral highlight: yellow `#ffd84d` on black | 15.2:1 |
+| Highlight ring (ink) against the background | 13.8:1 |
+| Error `#a10000` on the background | 7.0:1 |
+| Borders `#6b7088` on the background (non-text, 3:1 required) | 4.1:1 |
 
-Each AI option has its own color (its label, notes, top edge and a light tint), and the bars of
-the phrase keep the color of the option they were chosen from, so the phrase shows how it was
-built. Options are always numbered, so the color is never the only way to tell them apart, and
-the highlighted option still turns black and yellow, the strongest cue on screen.
+Each AI option has its own color, and the bars of the phrase keep the color of the option they
+were chosen from, so the phrase shows how it was built. Options are always numbered, so the color
+is never the only way to tell them apart. The phrase is shown as a tape with a slot per bar of the
+chosen length: empty slots are dashed and numbered, so the progress is visible as well as written.
 
 ## 7. No flashing or fast animation
 
@@ -150,11 +157,11 @@ touching components.
 ## Verification
 
 - **Automated audit:** `web/scripts/audit-a11y.mjs` (`pnpm audit:a11y`) runs axe-core 4.14.1 with
-  the WCAG 2.0–2.2 A and AA rules and best practices on seven states of the interface (setup,
-  calibration, camera setup, and a session scanning groups, scanning options, paused and
-  finished), in English and Spanish, driving a real session with the keyboard switch. Result on
-  2026-11-26: no violations in any of the 14 checks. (A first audit on 2026-10-06 covered four
-  states.)
+  the WCAG 2.0–2.2 A and AA rules and best practices on eight states of the interface (setup,
+  setup with every section open, calibration, camera setup, and a session scanning groups,
+  scanning options, paused and finished), in English and Spanish, driving a real session with
+  the keyboard switch. Result on 2026-11-27, after the visual redesign: no violations in any of
+  the 16 checks. (A first audit on 2026-10-06 covered four states.)
 - **Keyboard only:** the whole app can be used without a mouse.
 - **Not yet verified with users:** whether these defaults (scan time, hold time, two item passes)
   suit people with motor disabilities needs the pilot with users planned after this project.

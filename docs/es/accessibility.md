@@ -72,12 +72,15 @@ percibir un cambio de color, y quienes no pueden mirar la pantalla todo el tiemp
 dónde está el resaltado. La pauta WCAG 1.4.1 (Uso del color) pide que el color no sea la única
 señal.
 
-**Cómo.** El ítem resaltado cambia de cuatro formas a la vez: un anillo grueso oscuro, colores
-invertidos (amarillo sobre negro), un marcador ▶ y un clic corto. Seleccionar suena con un
-sonido distinto de tres notas. Las opciones musicales tocan su compás al resaltarse, y los demás
-ítems los lee en voz alta la voz opcional, en el idioma de la interfaz. Una región viva para
-lectores de pantalla anuncia lo que está resaltado (`web/app/assets/main.css`, `useAudio.ts`,
-`useSpeech.ts`, `pages/session.vue`).
+**Cómo.** El ítem resaltado cambia de cuatro formas a la vez: un anillo grueso de tinta, un
+relleno (un pad de opción se llena de su propio color y su texto se vuelve blanco, como un pad que
+se enciende en un instrumento; los demás ítems se llenan de tinta), un marcador ▶ y un clic corto.
+Un ajuste cambia a un resaltado neutral, negro con texto amarillo para todos los ítems, para
+quienes siguen mejor un solo contraste fijo. Seleccionar suena con un sonido distinto de tres
+notas. Las opciones musicales tocan su compás al resaltarse, y los demás ítems los lee en voz alta
+la voz opcional, en el idioma de la interfaz. Una región viva para lectores de pantalla anuncia lo
+que está resaltado (`web/app/assets/main.css`, `useAudio.ts`, `useSpeech.ts`,
+`pages/session.vue`).
 
 ## 6. Objetivos grandes con contraste WCAG AA
 
@@ -85,25 +88,30 @@ lectores de pantalla anuncia lo que está resaltado (`web/app/assets/main.css`, 
 puntero con temblor o poca precisión; el contraste AA (4.5:1 para texto) mantiene el texto
 legible con baja visión.
 
-**Cómo.** Las opciones y los controles son tarjetas grandes; los botones miden al menos 3 rem de
-alto y el texto parte de 18 px. Contraste medido de la paleta (`main.css`):
+**Cómo.** Las opciones son pads grandes y los controles, botones grandes; los botones miden al
+menos 3 rem de alto y el texto parte de 18 px. La tipografía es Atkinson Hyperlegible Next,
+diseñada por el Braille Institute para lectores con baja visión (formas de letra distintas como
+I, l y 1, o 0 y O), servida con la aplicación para que funcione sin conexión. Contraste medido de
+la paleta (`main.css`):
 
 | Par | Contraste |
 |---|---|
-| Texto `#1a1a1a` sobre fondo `#f4f1ea` | 15.4:1 |
-| Texto resaltado `#ffd84d` sobre `#111111` | 13.7:1 |
-| Texto secundario `#4a4a4a` sobre el fondo | 7.9:1 |
-| Acento `#0b4f8a` sobre blanco | 8.4:1 |
-| Error `#a10000` sobre el fondo | 7.4:1 |
-| Bordes `#6b6b6b` sobre el fondo (no texto, se exige 3:1) | 4.7:1 |
-| Colores de las opciones sobre blanco: azul `#1d4ed8`, naranja `#c2410c`, verde `#047857`, morado `#7e22ce` | 6.7, 5.2, 5.5 y 7.0:1 |
-| Texto `#1a1a1a` sobre los tintes claros de las opciones | 15.2:1 o más |
+| Texto en tinta `#1b1d3a` sobre el fondo `#e7ecf3` | 13.8:1 |
+| Texto en tinta sobre blanco | 16.4:1 |
+| Texto secundario `#4a5068` sobre el fondo | 6.7:1 |
+| Texto blanco sobre un pad encendido: azul `#1d4ed8`, naranja `#c2410c`, verde `#047857`, morado `#7e22ce` | 6.7, 5.2, 5.5 y 7.0:1 |
+| Colores de los pads (etiquetas, notas, bordes) sobre blanco | 6.7, 5.2, 5.5 y 7.0:1 |
+| Texto blanco sobre un control encendido (tinta) | 16.4:1 |
+| Resaltado neutral: amarillo `#ffd84d` sobre negro | 15.2:1 |
+| Anillo del resaltado (tinta) contra el fondo | 13.8:1 |
+| Error `#a10000` sobre el fondo | 7.0:1 |
+| Bordes `#6b7088` sobre el fondo (no texto, se exige 3:1) | 4.1:1 |
 
-Cada opción de la IA tiene su color (su etiqueta, sus notas, el borde superior y un tinte claro),
-y los compases de la frase conservan el color de la opción de la que se eligieron, así que la frase
-muestra cómo se construyó. Las opciones siempre van numeradas, así que el color nunca es la única
-forma de distinguirlas, y la opción resaltada sigue volviéndose negra y amarilla, la señal más
-fuerte de la pantalla.
+Cada opción de la IA tiene su color, y los compases de la frase conservan el color de la opción de
+la que se eligieron, así que la frase muestra cómo se construyó. Las opciones siempre van
+numeradas, así que el color nunca es la única forma de distinguirlas. La frase se muestra como una
+cinta con un espacio por cada compás del largo elegido: los vacíos van punteados y numerados, así
+que el progreso se ve además de leerse.
 
 ## 7. Sin parpadeos ni animaciones rápidas
 
@@ -158,11 +166,12 @@ puede agregar un idioma, revisado por una persona nativa, sin tocar los componen
 ## Verificación
 
 - **Auditoría automática:** `web/scripts/audit-a11y.mjs` (`pnpm audit:a11y`) corre axe-core 4.14.1
-  con las reglas A y AA de WCAG 2.0–2.2 y las buenas prácticas en siete estados de la interfaz
-  (preparación, calibración, configuración de la cámara, y una sesión escaneando grupos,
-  escaneando opciones, en pausa y terminada), en inglés y español, manejando una sesión real con
-  el switch de teclado. Resultado del 2026-11-26: ninguna violación en los 14 chequeos. (Una
-  primera auditoría, el 2026-10-06, cubrió cuatro estados.)
+  con las reglas A y AA de WCAG 2.0–2.2 y las buenas prácticas en ocho estados de la interfaz
+  (preparación, preparación con todas las secciones abiertas, calibración, configuración de la
+  cámara, y una sesión escaneando grupos, escaneando opciones, en pausa y terminada), en inglés y
+  español, manejando una sesión real con el switch de teclado. Resultado del 2026-11-27, después
+  del rediseño visual: ninguna violación en los 16 chequeos. (Una primera auditoría, el
+  2026-10-06, cubrió cuatro estados.)
 - **Solo teclado:** toda la aplicación se puede usar sin ratón.
 - **Aún no verificado con usuarios:** si estos valores por defecto (tiempo de escaneo, tiempo de
   sostener el gesto, dos vueltas por ítem) sirven a personas con discapacidad motriz requiere el

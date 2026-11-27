@@ -88,6 +88,9 @@ try {
     await page.goto(BASE, { waitUntil: 'networkidle0' })
     await sleep(1500)
     await audit(page, `${locale}: setup`)
+    // Collapsed sections hide their content from the audit: open them all and audit again
+    await page.$$eval('details', sections => sections.forEach((section) => { section.open = true }))
+    await audit(page, `${locale}: setup, every section open`)
 
     await fromSetup(page, label.calibrate)
     await audit(page, `${locale}: calibration`)

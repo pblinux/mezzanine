@@ -110,8 +110,10 @@ send the text to their provider. That text is only interface labels (such as "Op
 
 The app is designed to run on one machine, offline, for a demo or a facilitated session.
 
-- **Local by default.** The API listens on `localhost` (uvicorn's default) and accepts browser
-  requests only from the interface's own origin (CORS restricted to `localhost:3000`). It has
+- **Local by default.** The API listens on `localhost` (uvicorn's default). The interface reaches
+  it through its own server, which forwards `/api` to it, so even when a phone on the local
+  network opens the interface (`pnpm preview:lan`, over HTTPS), the API itself is never exposed
+  to the network. It has
   no authentication because it is not meant to be exposed to a network as a private service.
 - **The public demo** ([deploy.md](deploy.md)) is the one exception, and it is built for it: it
   runs behind Firebase Hosting over HTTPS, records no sessions (so there is nothing to protect

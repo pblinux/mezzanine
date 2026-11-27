@@ -32,6 +32,9 @@ principles, data and evaluation plan. This file only holds working instructions.
   rest of the stack simple.
 - Timing-critical work (scan timer, audio, response times) runs in the browser; the backend
   only generates candidates and stores session logs.
+- The interface calls the API at `/api` on its own origin: the Nuxt server proxies it to the
+  local FastAPI (`nuxt.config.ts`), and the public demo uses a Firebase Hosting rewrite. The API
+  listens on localhost only.
 
 ## Conventions
 
@@ -59,6 +62,7 @@ principles, data and evaluation plan. This file only holds working instructions.
 .venv/bin/python -m pytest                   # tests (they don't need the downloaded corpus)
 cd web && pnpm dev                           # scanning interface on :3000 (needs the API)
 cd web && pnpm build && pnpm preview         # production build, for demos
+cd web && pnpm build && pnpm preview:lan     # same build over HTTPS for phones on the local network
 cd web && pnpm test                          # frontend unit tests (Vitest)
 cd web && pnpm typecheck
 scripts/deploy.sh <firebase-project-id>   # public demo, see docs/deploy.md (records no sessions)

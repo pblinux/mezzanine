@@ -117,9 +117,10 @@ voces en línea que envían el texto a su proveedor. Ese texto son solo etiqueta
 La aplicación está diseñada para correr en una sola máquina, sin conexión, para una demo o una
 sesión facilitada.
 
-- **Local por defecto.** La API escucha en `localhost` (el valor por defecto de uvicorn) y solo
-  acepta peticiones del navegador desde el origen de la propia interfaz (CORS limitado a
-  `localhost:3000`). No tiene autenticación porque no está pensada para exponerse a una red como
+- **Local por defecto.** La API escucha en `localhost` (el valor por defecto de uvicorn). La
+  interfaz llega a ella a través de su propio servidor, que le reenvía `/api`, así que aunque un
+  teléfono de la red local abra la interfaz (`pnpm preview:lan`, por HTTPS), la API nunca queda
+  expuesta a la red. No tiene autenticación porque no está pensada para exponerse a una red como
   servicio privado.
 - **La demo pública** ([deploy.md](deploy.md)) es la única excepción, y está hecha para eso: corre
   detrás de Firebase Hosting con HTTPS, no registra sesiones (así que no hay nada que proteger

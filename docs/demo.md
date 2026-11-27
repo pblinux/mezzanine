@@ -71,7 +71,9 @@ New session, **AI** condition. While it scans, explain what the audience sees an
 
 **Invite an evaluator** to build a phrase with the space bar. This is the strongest moment of the
 demo: let them do it without help. Then show the QR code: everyone can try the public demo on
-their phone, tapping anywhere on the screen as the switch.
+their phone, tapping anywhere on the screen as the switch. Without internet, serve it on the
+local network instead (`pnpm preview:lan`, phones on the same Wi-Fi, accept the certificate
+warning once) and put that address in the QR code.
 
 ### 4. Musical range (3 min)
 

@@ -223,6 +223,10 @@ cd web && pnpm install && pnpm dev
 # For a demo: a production build of the interface (faster and steadier than the dev server)
 cd web && pnpm build && pnpm preview
 
+# The same build for phones and tablets on the local network, over HTTPS (the browser only
+# allows audio, the camera and MIDI on secure pages); accept the certificate warning once
+cd web && pnpm build && pnpm preview:lan
+
 # Public demo (Firebase Hosting + Cloud Run), after the one-time setup in docs/deploy.md
 scripts/deploy.sh <firebase-project-id>
 

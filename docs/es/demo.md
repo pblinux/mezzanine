@@ -82,7 +82,8 @@ Sesión nueva, condición **IA**. Mientras escanea, explicar lo que el público 
 **Invitar a una persona evaluadora** a construir una frase con la barra espaciadora. Es el
 momento más fuerte de la demo: dejar que lo haga sin ayuda. Después, mostrar el código QR: todos
 pueden probar la demo pública en su teléfono, tocando cualquier parte de la pantalla como
-pulsador.
+pulsador. Sin internet, servirla en la red local (`pnpm preview:lan`, teléfonos en la misma
+Wi-Fi, aceptar una vez la advertencia del certificado) y poner esa dirección en el código QR.
 
 ### 4. Rango musical (3 min)
 

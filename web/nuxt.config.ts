@@ -22,8 +22,14 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
-      // Local FastAPI server; override with NUXT_PUBLIC_API_BASE
-      apiBase: 'http://localhost:8000',
+      // The API is reached through this app's own origin, so the page works from any device on
+      // the network and needs no CORS; override with NUXT_PUBLIC_API_BASE
+      apiBase: '/api',
     },
+  },
+  // The dev and preview servers forward /api to the local FastAPI server (which keeps listening
+  // on localhost only). The public demo does the same with a Firebase Hosting rewrite.
+  routeRules: {
+    '/api/**': { proxy: 'http://localhost:8000/**' },
   },
 })

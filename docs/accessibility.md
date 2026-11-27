@@ -20,8 +20,9 @@ during the session, they are locked out of it.
 
 **How.** During a session everything is reachable with the same single switch: choosing a bar
 and also listening to the phrase, asking for new options, undoing, pausing and finishing. The
-switch can be any key, a click or tap anywhere, or optionally a held facial gesture
-(`web/app/composables/useScanner.ts`, `press()`). The setup screen is filled in by a
+switch can be any key, a click or tap anywhere, or optionally a held facial gesture or a note
+from a MIDI device, so adapted switches with a MIDI interface or a large pad can be used
+(`web/app/composables/useScanner.ts`, `press()`; `useMidi.ts`). The setup screen is filled in by a
 facilitator, as with switch-access AAC devices.
 
 ## 2. Row-column scanning, with a predictable order
@@ -105,7 +106,9 @@ below the three flashes per second that WCAG sets as the limit.
 one, which would select an item they didn't want.
 
 **How.** Presses closer than 300 ms to the previous one are ignored, whatever made them
-(`ignoreRepeatMs`). With the camera, a gesture counts only after it is held (400 ms by default,
+(`ignoreRepeatMs`). With a MIDI device, only note-ons press (releasing a pad doesn't), and notes
+the device sends back right after receiving them from the app are not taken as presses. With
+the camera, a gesture counts only after it is held (400 ms by default,
 longer than a natural blink), and the face has to relax before the next press counts
 (`web/app/utils/gesture.ts`). The threshold is calibrated per person, halfway between their
 relaxed face and their gesture.

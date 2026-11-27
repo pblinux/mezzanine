@@ -54,8 +54,9 @@ direct mapping, as text AAC measures keystrokes.
    of text AAC (88% fewer presses, 60–85% less time than direct mapping, simulated), alongside
    standard model evaluation on held-out data.
 4. **Accessible by construction.** The scanning interface follows explicit accessibility
-   requirements ([accessibility.md](accessibility.md)), and runs offline on one computer, with an
-   optional camera switch that keeps video on the device.
+   requirements ([accessibility.md](accessibility.md)), and runs offline on one computer, with
+   optional camera and MIDI switches (any MIDI note, including adapted switches with a MIDI
+   interface), and the music can play on a real instrument.
 
 ## Impact
 

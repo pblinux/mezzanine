@@ -18,9 +18,10 @@ principles, data and evaluation plan. This file only holds working instructions.
 
 - The scope in `README.md` was cut down on purpose to be feasible in the available time. Do not
   reopen it without discussing first.
-- Do not build anything listed under "Future work" (custom corpus, hardware
-  integration, visual layer) unless explicitly decided otherwise. Hardware is never a dependency
-  of the core.
+- Do not build anything listed under "Future work" (custom corpus, deeper hardware
+  integration, visual layer) unless explicitly decided otherwise. MIDI devices (input as a switch,
+  output of the music) are in scope since 2026-11-27, always optional and off by default. Hardware
+  is never a dependency of the core.
 - No deep model trained from scratch: the generative core is a Markov chain on the public corpus
   or an existing symbolic model.
 - The accessible design principles are hard requirements for the scanning interface, not

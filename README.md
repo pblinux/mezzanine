@@ -44,11 +44,11 @@ Minimal input   →  Timed        →  Generative model     →  User        →
 
 **In scope (MVP):**
 - Input through a simulated switch (keyboard/click), or optionally a facial gesture read by the
-  camera (see below).
+  camera or a note from a MIDI device (see below).
 - Low-risk generative core: an existing symbolic model, or a Markov chain trained on a public
   MIDI corpus. No deep model is trained from scratch, and no personalization with a custom
   corpus in this phase.
-- Output through a software synthesizer (no hardware dependency).
+- Output through a software synthesizer (no hardware dependency), or optionally a MIDI device.
 - Session logging (selection times, chosen sequences) for evaluation.
 - Three styles: folk (Nottingham), pop (POP909) and classical (Bach chorales), each with its own
   generator and harmonizer. The generator uses the same settings in every style, the ones that
@@ -67,6 +67,12 @@ Minimal input   →  Timed        →  Generative model     →  User        →
   twitches and blinks don't count. A short calibration sets the threshold halfway between the
   relaxed face and the gesture, per participant. Keyboard and clicks keep working, and each
   press is logged with what made it.
+- MIDI device (optional, off by default), through Web MIDI in Chrome or Edge: any note from a
+  device, such as a pad on a Teenage Engineering EP-40 or an adapted switch with a MIDI
+  interface, works as the switch, and the music can play on a device, each part (melody,
+  chords, drums) on its own channel or kept on the computer. Scanning cues always play on the
+  computer, every note still sounding is released when playback stops, and a device echoing back
+  the notes it was sent (MIDI thru) is not taken as a press. Presses are logged with their source.
 - Drums (optional, off by default): a 4/4 groove shaped by rules that react to the music,
   thinner when the melody is busy, a fill where the phrase closes and a crash where the next
   one starts. They play under each option and the phrase, never as a free-running loop, so the
@@ -80,7 +86,8 @@ Minimal input   →  Timed        →  Generative model     →  User        →
 
 **Future work:**
 - Personalizing the model with the user's own corpus.
-- Integration with musical hardware (EP-40, EP-136).
+- Deeper integration with musical hardware beyond MIDI notes (clock sync, loading the phrase as
+  samples or patterns on devices such as the EP-40 or EP-133).
 - Real-world validation with a disability organization.
 - Generative visual layer and a critical commentary layer on AI, towards a live performance.
 

@@ -14,6 +14,10 @@ dentro". Los tiempos son una guía.
 - [ ] `cd web && pnpm build` con el código final.
 - [ ] Un ensayo completo con cronómetro, en la misma laptop, con los mismos parlantes y, si se
       puede, con una luz parecida a la de la sala.
+- [ ] La EP-40 configurada y probada con la laptop por USB-C en Chrome: un pad en su propio canal
+      (por ejemplo 16) para el pulsador, y un pad por cada parte que toque el dispositivo, en los
+      canales elegidos en la aplicación (melodía 1, acordes 2, batería 10 por defecto). MIDI thru
+      apagado. Con carga, y con su volumen equilibrado con el de la laptop.
 - [ ] La cámara probada con la cara de quien presenta, en una sala parecida a la de la
       presentación. Calibrar el gesto ahí; levantar las cejas o abrir la boca se ven mejor de
       lejos.
@@ -81,14 +85,20 @@ Desde la preparación, mostrar rápido:
 - **Escala:** pentatónica: "no hay notas que choquen, una elección común en musicoterapia."
 - **Batería:** activada, bajo las opciones y la frase; "sigue a la melodía y nunca marca el
   ritmo: la velocidad del escaneo sigue siendo la de la persona."
+- **En un instrumento real:** poner "Tocar la música en" la EP-40 y construir dos compases: las
+  opciones y la frase ahora suenan en el dispositivo. "La música de la IA puede salir de la laptop
+  e ir a cualquier instrumento MIDI."
 
-### 5. Adaptarse a la persona (4 min)
+### 5. Adaptarse a la persona (5 min)
 
 - **Calibración:** hacer la prueba de reacción (8 pulsaciones). La sugerencia es 1.5 × el
   percentil 90 de las reacciones; decide la persona facilitadora.
 - **Pulsador por cámara:** activarlo, calibrar un gesto (cara relajada y luego el gesto) y hacer
   algunas selecciones solo con la cara. "El video nunca sale de esta laptop. El gesto hay que
   sostenerlo, así que los parpadeos y los tics no cuentan."
+- **Otro pulsador:** presionar un pad de la EP-40 en lugar de la barra espaciadora. "Cualquier
+  nota MIDI funciona como pulsador: un pad grande, un teclado o los pulsadores adaptados con MIDI
+  que ya existen." Cada pulsación queda registrada con lo que la hizo.
 
 ### 6. Llevarse la música (1 min)
 
@@ -137,6 +147,7 @@ Cierre: "La IA no reemplaza al artista. Hace que alguien pueda convertirse en un
 | "No se pudo conectar con la API de Mezzanine" | La API no está corriendo o sigue entrenando: revisar la terminal, esperar 15 s y recargar. |
 | No hay sonido | Revisar el volumen y la salida de audio; hacer un clic en la página (los navegadores activan el audio después de un gesto del usuario); recargar. |
 | La cámara no detecta el gesto | Más luz, la cara más cerca, recalibrar o probar otro gesto. Si sigue fallando, decirlo y seguir con la barra espaciadora: la cámara es opcional por diseño. |
+| La EP-40 no se detecta o no suena | Revisar el cable USB-C y que Chrome tenga permiso para usar dispositivos MIDI; reconectarla y recargar la preparación. Si sigue fallando, volver "Tocar la música en" a este computador y seguir: el MIDI es opcional por diseño. |
 | La exportación falla | Mostrar los archivos descargados antes del día. |
 | La laptop falla | Poner la grabación de pantalla y explicar sobre ella. |
 

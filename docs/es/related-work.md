@@ -58,7 +58,8 @@ frente al mapeo directo, como la CAA de texto mide las pulsaciones.
    separados.
 4. **Accesible desde el diseño.** La interfaz de escaneo sigue requisitos de accesibilidad
    explícitos ([accessibility.md](accessibility.md)) y funciona sin conexión en una sola
-   computadora, con un switch opcional por cámara que no saca el video del dispositivo.
+   computadora, con switches opcionales por cámara y MIDI (cualquier nota MIDI, incluidos los
+   pulsadores adaptados con interfaz MIDI), y la música puede sonar en un instrumento real.
 
 ## Impacto
 

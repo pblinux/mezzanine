@@ -77,6 +77,18 @@ in the browser with MediaPipe; the video never leaves the computer), and keyboar
 working. It widens who can use the app, which is the project's purpose, without changing the
 scanning design.
 
+### MIDI devices (musical hardware)
+
+The proposal lists the integration of musical hardware as out of scope. On **2026-11-27**, with
+everything committed already delivered and documented, the author decided to add generic MIDI
+support through Web MIDI, in two directions: any note from a device (a pad of a Teenage
+Engineering EP-40, a keyboard, or an adapted switch with a MIDI interface) works as the single
+switch, and the music can play on a device, each part on its own channel. It is optional and off
+by default, and the app works the same without a device, so hardware never becomes a dependency
+of the core. The switch side widens the kinds of switches people can use, which serves the
+project's purpose; the output side connects the generated music to a real instrument. Deeper
+integration (clock sync, sending the phrase as samples or patterns) stays as future work.
+
 ### Additions that support the objectives
 
 Not promised in the proposal, built after the core worked: an optional scale constraint (major or

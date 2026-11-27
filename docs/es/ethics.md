@@ -97,6 +97,13 @@ la aplicación y cuyo modelo lo sirve la API local; ningún cuadro, imagen ni pu
 envía a ningún lado ni se guarda. Solo se registra que una pulsación vino de la cámara. El
 navegador le pide permiso a la persona para usar la cámara, y muestra cuándo está en uso.
 
+### Dispositivos MIDI
+
+El soporte MIDI viene apagado. Cuando se usa, el navegador pide permiso para usar dispositivos MIDI
+(sin mensajes exclusivos de sistema, así que la aplicación no puede leer ni cambiar la memoria de
+un dispositivo). Solo se intercambian notas, con dispositivos conectados a la computadora; del
+registro solo queda que una pulsación vino de un dispositivo MIDI.
+
 ### Otros datos que salen de la computadora
 
 La aplicación no hace peticiones fuera de la máquina local. Hay una excepción que depende del

@@ -11,6 +11,10 @@ the presentation: slides, if any, only support the "under the hood" part. Times 
       SoundFont, face model), and `data/cache` holds the parsed chorales, so startup works offline.
 - [ ] `cd web && pnpm build` with the final code.
 - [ ] One full rehearsal with a timer, on the same laptop, speakers and room light if possible.
+- [ ] EP-40 set up and tested with the laptop by USB-C in Chrome: a pad on its own channel (for
+      example 16) for the switch, and a pad for each part the device plays, set to the channels
+      chosen in the app (melody 1, chords 2, drums 10 by default). MIDI thru off. Charged, and
+      its volume and the laptop's balanced.
 - [ ] Camera tested with the presenter's face in a room like the presentation room. Calibrate
       the gesture there; a raised-eyebrows or open-mouth gesture is easiest to see from afar.
 - [ ] A screen recording of a full session (AI condition, with sound), as the backup.
@@ -73,14 +77,20 @@ From the setup, quickly show:
 - **Scale:** pentatonic: "no two notes clash, a common choice in music therapy."
 - **Drums:** on, under the options and the phrase; "they follow the melody and never set the
   pace: the scanning speed stays the person's."
+- **On a real instrument:** set "Play the music on" to the EP-40 and build two bars: the
+  options and the phrase now play on the device. "The AI's music can leave the laptop and go to
+  any MIDI instrument."
 
-### 5. Adapting to the person (4 min)
+### 5. Adapting to the person (5 min)
 
 - **Calibration:** run the reaction test (8 presses). The suggestion is 1.5 × the 90th
   percentile of the reactions; the facilitator decides.
 - **Camera switch:** turn it on, calibrate a gesture (relaxed face, then the gesture), and make a
   few selections with the face only. "The video never leaves this laptop. The gesture must be
   held, so blinks and twitches don't count."
+- **A different switch:** press a pad of the EP-40 instead of the space bar. "Any MIDI note
+  works as the switch: a big pad, a keyboard, or the adapted switches with MIDI that already
+  exist." Each press is logged with what made it.
 
 ### 6. Take the music home (1 min)
 
@@ -125,6 +135,7 @@ Close: "AI doesn't replace the artist. It lets someone become one."
 | "Couldn't reach the Mezzanine API" | The API isn't running or is still training: check the terminal, wait 15 s, reload. |
 | No sound | Check the volume and output device; click once on the page (browsers start audio after a user gesture); reload. |
 | The camera doesn't detect the gesture | Better light, face closer, recalibrate, or try another gesture. If it still fails, say so and go on with the space bar: the camera is optional by design. |
+| The EP-40 isn't detected or doesn't sound | Check the USB-C cable and that Chrome was allowed to use MIDI devices; reconnect it and reload the setup page. If it still fails, set "Play the music on" back to this computer and continue: MIDI is optional by design. |
 | The export fails | Show the files downloaded before the day. |
 | The laptop fails | Play the screen recording and explain over it. |
 

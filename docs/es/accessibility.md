@@ -20,8 +20,9 @@ durante la sesión, esa parte les queda vedada.
 
 **Cómo.** Durante una sesión todo se alcanza con el mismo switch: elegir un compás y también
 escuchar la frase, pedir opciones nuevas, deshacer, pausar y terminar. El switch puede ser
-cualquier tecla, un clic o toque en cualquier parte, u opcionalmente un gesto facial sostenido
-(`web/app/composables/useScanner.ts`, `press()`). La pantalla de configuración la llena una
+cualquier tecla, un clic o toque en cualquier parte, u opcionalmente un gesto facial sostenido o
+una nota de un dispositivo MIDI, así que se pueden usar pulsadores adaptados con interfaz MIDI o
+un pad grande (`web/app/composables/useScanner.ts`, `press()`; `useMidi.ts`). La pantalla de configuración la llena una
 persona facilitadora, como con los dispositivos de CAA con switch.
 
 ## 2. Escaneo fila-columna, con un orden predecible
@@ -113,7 +114,9 @@ fija como límite.
 donde la persona quiso una, y eso seleccionaría un ítem que no quería.
 
 **Cómo.** Se ignoran las pulsaciones a menos de 300 ms de la anterior, venga de donde venga
-(`ignoreRepeatMs`). Con la cámara, un gesto cuenta solo si se sostiene (400 ms por defecto, más
+(`ignoreRepeatMs`). Con un dispositivo MIDI, solo pulsa el inicio de una nota (soltar un pad no
+cuenta), y las notas que el dispositivo devuelve justo después de recibirlas de la aplicación no
+cuentan como pulsaciones. Con la cámara, un gesto cuenta solo si se sostiene (400 ms por defecto, más
 que un parpadeo natural), y la cara tiene que relajarse antes de que cuente la siguiente
 pulsación (`web/app/utils/gesture.ts`). El umbral se calibra para cada persona, a mitad de camino
 entre su cara relajada y su gesto.

@@ -91,6 +91,13 @@ is served by the local API; no frame, image or landmark is sent anywhere or stor
 fact that a press came from the camera is logged. The browser asks the person for permission
 to use the camera, and shows when it is in use.
 
+### MIDI devices
+
+MIDI support is off by default. When used, the browser asks permission to use MIDI devices
+(without system-exclusive messages, so the app can't read or change a device's memory). Only
+notes are exchanged, with devices connected to the computer; only the fact that a press came
+from a MIDI device is logged.
+
 ### Other data leaving the computer
 
 The app makes no requests outside the local machine. One exception depends on the browser: the

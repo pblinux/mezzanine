@@ -79,6 +79,19 @@ sostenido funciona como el mismo switch único (se lee en el navegador con Media
 nunca sale de la computadora), y el teclado y el clic siguen funcionando. Amplía quién puede usar
 la aplicación, que es el propósito del proyecto, sin cambiar el diseño del escaneo.
 
+### Dispositivos MIDI (hardware musical)
+
+La propuesta deja la integración de hardware musical fuera del alcance. El **2026-11-27**, con todo
+lo comprometido ya entregado y documentado, el autor decidió agregar soporte MIDI genérico a través
+de Web MIDI, en dos direcciones: cualquier nota de un dispositivo (un pad de una Teenage
+Engineering EP-40, un teclado o un pulsador adaptado con interfaz MIDI) funciona como el switch
+único, y la música puede sonar en un dispositivo, cada parte por su propio canal. Es opcional y
+viene apagado, y la aplicación funciona igual sin dispositivo, así que el hardware nunca se vuelve
+una dependencia del núcleo. El lado de entrada amplía los tipos de switch que las personas pueden
+usar, lo que sirve al propósito del proyecto; el de salida conecta la música generada con un
+instrumento real. Una integración más profunda (sincronizar el reloj, enviar la frase como samples
+o patrones) queda como trabajo futuro.
+
 ### Agregados que apoyan los objetivos
 
 No estaban prometidos en la propuesta y se construyeron después de que el núcleo funcionara:

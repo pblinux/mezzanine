@@ -106,7 +106,8 @@ registro solo queda que una pulsación vino de un dispositivo MIDI.
 
 ### Otros datos que salen de la computadora
 
-La aplicación no hace peticiones fuera de la máquina local. Hay una excepción que depende del
+Corriendo en local, la aplicación no hace peticiones fuera de la máquina local. La demo pública
+solo se comunica con su propio sitio. Hay una excepción que depende del
 navegador: la voz opcional usa la síntesis de voz del navegador, y algunos navegadores ofrecen
 voces en línea que envían el texto a su proveedor. Ese texto son solo etiquetas de la interfaz
 (como "Opción 2" o "Deshacer"), nunca datos personales.
@@ -118,16 +119,23 @@ sesión facilitada.
 
 - **Local por defecto.** La API escucha en `localhost` (el valor por defecto de uvicorn) y solo
   acepta peticiones del navegador desde el origen de la propia interfaz (CORS limitado a
-  `localhost:3000`). No tiene autenticación porque no está pensada para exponerse a una red;
-  hacerlo requeriría antes autenticación y HTTPS.
+  `localhost:3000`). No tiene autenticación porque no está pensada para exponerse a una red como
+  servicio privado.
+- **La demo pública** ([deploy.md](deploy.md)) es la única excepción, y está hecha para eso: corre
+  detrás de Firebase Hosting con HTTPS, no registra sesiones (así que no hay nada que proteger
+  detrás de un inicio de sesión), limita las peticiones de cada cliente y corre en un máximo de 2
+  instancias, lo que acota el costo de cualquier abuso. Solo haría falta autenticación para
+  registrar sesiones en un servidor, por ejemplo en un piloto remoto.
 - **Entrada validada.** Cada petición se valida con modelos de Pydantic: alturas entre 0 y 127,
   duraciones positivas, estilos, escalas y condiciones conocidos, entre 2 y 4 candidatos, y un
   patrón estricto para el identificador de participante, que forma parte de un nombre de archivo,
   así que no sirve para escribir fuera de la carpeta de registros.
 - **Sin sobrescribir.** Los archivos de registro se crean en modo exclusivo; un archivo de sesión
   existente nunca se sobrescribe.
-- **Sin secretos.** La aplicación no necesita claves de API, cuentas ni variables de entorno, así
-  que no hay nada que filtrar ni hace falta un archivo `.env`.
+- **Sin secretos.** La aplicación no necesita claves de API, cuentas ni secretos, así que no hay
+  nada que filtrar ni hace falta un archivo `.env`. Sus únicos ajustes son dos variables de entorno
+  opcionales para la demo pública (`MEZZANINE_PUBLIC_DEMO`, `MEZZANINE_PATH_PREFIX`), definidas en
+  el `Dockerfile`.
 - **Dependencias.** Las dependencias de Python están declaradas en `pyproject.toml` y las de la
   web están fijadas en `web/pnpm-lock.yaml`. La integración continua las instala desde cero y
   corre las pruebas en cada push (`.github/workflows/ci.yml`).
@@ -139,8 +147,8 @@ sesión facilitada.
 | [Nottingham Dataset](https://github.com/jukedeck/nottingham-dataset) (versión MIDI de la Nottingham Music Database) | GPL-3.0 | Lo descarga `scripts/download_data.py`, no se redistribuye |
 | [POP909](https://github.com/music-x-lab/POP909-Dataset) | MIT | Lo descarga el script, no se redistribuye; citado (Wang et al., ISMIR 2020) |
 | Corales de Bach, corpus de [music21](https://www.music21.org) | Música en dominio público; la edición MusicXML de Margaret Greentree se distribuye con music21 con su permiso | Se lee desde el paquete instalado, no se redistribuye |
-| SoundFont [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) | GeneralUser GS License v2.0: uso libre para crear música, privada o comercial, y en proyectos de software | Lo descarga el script, no se redistribuye |
-| Face landmarker de [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Apache 2.0 | El script descarga el modelo y lo sirve la API local |
+| SoundFont [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) | GeneralUser GS License v2.0: uso libre para crear música, privada o comercial, y en proyectos de software | Lo descarga el script; la demo pública lo sirve sin modificar, como permite su licencia para proyectos de software |
+| Face landmarker de [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Apache 2.0 | El script descarga el modelo y lo sirve la API (o la demo pública) |
 
 Ningún archivo de datos está en el repositorio; `scripts/download_data.py` descarga cada uno de su
 fuente original. El código del proyecto se escribió para este proyecto; el código de terceros se

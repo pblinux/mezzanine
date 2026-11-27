@@ -17,6 +17,8 @@ the presentation: slides, if any, only support the "under the hood" part. Times 
       its volume and the laptop's balanced.
 - [ ] Camera tested with the presenter's face in a room like the presentation room. Calibrate
       the gesture there; a raised-eyebrows or open-mouth gesture is easiest to see from afar.
+- [ ] Public demo deployed ([deploy.md](deploy.md)), with a QR code to its URL on a slide or a
+      printed card. Open it once shortly before the presentation to wake the server.
 - [ ] A screen recording of a full session (AI condition, with sound), as the backup.
 - [ ] A finished phrase downloaded as MIDI and WAV, ready to show if the export fails live.
 
@@ -66,7 +68,8 @@ New session, **AI** condition. While it scans, explain what the audience sees an
 - Finish the 4 bars: the last bar closes with a cadence. Play the whole phrase.
 
 **Invite an evaluator** to build a phrase with the space bar. This is the strongest moment of the
-demo: let them do it without help.
+demo: let them do it without help. Then show the QR code: everyone can try the public demo on
+their phone, tapping anywhere on the screen as the switch.
 
 ### 4. Musical range (3 min)
 

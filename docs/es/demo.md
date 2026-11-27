@@ -21,6 +21,9 @@ dentro". Los tiempos son una guía.
 - [ ] La cámara probada con la cara de quien presenta, en una sala parecida a la de la
       presentación. Calibrar el gesto ahí; levantar las cejas o abrir la boca se ven mejor de
       lejos.
+- [ ] La demo pública desplegada ([deploy.md](deploy.md)), con un código QR a su URL en una lámina
+      o en una tarjeta impresa. Abrirla una vez poco antes de la presentación para despertar el
+      servidor.
 - [ ] Una grabación de pantalla de una sesión completa (condición IA, con sonido), como respaldo.
 - [ ] Una frase terminada, descargada en MIDI y WAV, lista para mostrar si la exportación falla
       en vivo.
@@ -74,7 +77,9 @@ Sesión nueva, condición **IA**. Mientras escanea, explicar lo que el público 
 - Terminar los 4 compases: el último cierra con una cadencia. Tocar la frase completa.
 
 **Invitar a una persona evaluadora** a construir una frase con la barra espaciadora. Es el
-momento más fuerte de la demo: dejar que lo haga sin ayuda.
+momento más fuerte de la demo: dejar que lo haga sin ayuda. Después, mostrar el código QR: todos
+pueden probar la demo pública en su teléfono, tocando cualquier parte de la pantalla como
+pulsador.
 
 ### 4. Rango musical (3 min)
 

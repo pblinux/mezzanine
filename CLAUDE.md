@@ -61,6 +61,7 @@ cd web && pnpm dev                           # scanning interface on :3000 (need
 cd web && pnpm build && pnpm preview         # production build, for demos
 cd web && pnpm test                          # frontend unit tests (Vitest)
 cd web && pnpm typecheck
+scripts/deploy.sh <firebase-project-id>   # public demo, see docs/deploy.md (records no sessions)
 cd web && CHROME_PATH=... pnpm audit:a11y  # axe audit of every UI state (API + preview running)
 ```
 

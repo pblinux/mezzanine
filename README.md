@@ -213,6 +213,9 @@ cd web && pnpm install && pnpm dev
 # For a demo: a production build of the interface (faster and steadier than the dev server)
 cd web && pnpm build && pnpm preview
 
+# Public demo (Firebase Hosting + Cloud Run), after the one-time setup in docs/deploy.md
+scripts/deploy.sh <firebase-project-id>
+
 # Accessibility audit (axe-core) of every interface state, with the API and the preview running
 cd web && CHROME_PATH=/path/to/chrome pnpm audit:a11y
 ```
@@ -229,6 +232,8 @@ Each document is in English, with a Spanish version under `docs/es/`.
   bias, session data, the camera, local-only security and data licenses.
 - [Related work and what is new](docs/related-work.md): accessible instruments, AAC, music
   generation, and the project's impact.
+- [Public demo deployment](docs/deploy.md): Firebase Hosting and Cloud Run, in a public mode
+  that records nothing.
 - [Demo script](docs/demo.md): a 30-minute show-and-tell, the setup checklist, fallbacks and
   likely questions.
 

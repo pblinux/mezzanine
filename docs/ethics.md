@@ -100,7 +100,8 @@ from a MIDI device is logged.
 
 ### Other data leaving the computer
 
-The app makes no requests outside the local machine. One exception depends on the browser: the
+Run locally, the app makes no requests outside the local machine. The public demo talks only
+to its own site. One exception depends on the browser: the
 optional voice uses the browser's speech synthesis, and some browsers offer online voices that
 send the text to their provider. That text is only interface labels (such as "Option 2" or
 "Undo"), never personal data.
@@ -111,16 +112,21 @@ The app is designed to run on one machine, offline, for a demo or a facilitated 
 
 - **Local by default.** The API listens on `localhost` (uvicorn's default) and accepts browser
   requests only from the interface's own origin (CORS restricted to `localhost:3000`). It has
-  no authentication because it is not meant to be exposed to a network; doing so would need
-  authentication and HTTPS first.
+  no authentication because it is not meant to be exposed to a network as a private service.
+- **The public demo** ([deploy.md](deploy.md)) is the one exception, and it is built for it: it
+  runs behind Firebase Hosting over HTTPS, records no sessions (so there is nothing to protect
+  behind a login), limits the requests of each client, and runs on at most 2 server instances,
+  which bounds the cost of any abuse. Authentication would only be needed to record sessions
+  on a server, for example in a remote pilot.
 - **Validated input.** Every request is validated by Pydantic models: pitches in 0–127, positive
   durations, known styles, scales and conditions, candidate counts in 2–4, and a strict pattern
   for the participant ID, which is part of a file name, so it can't be used to write outside the
   log folder.
 - **No overwriting.** Log files are created in exclusive mode; an existing session file is never
   overwritten.
-- **No secrets.** The app needs no API keys, accounts or environment variables, so there are
-  none to leak and no `.env` file is needed.
+- **No secrets.** The app needs no API keys, accounts or secrets, so there are none to leak and
+  no `.env` file is needed. Its only settings are two optional environment variables for the
+  public demo (`MEZZANINE_PUBLIC_DEMO`, `MEZZANINE_PATH_PREFIX`), set in the `Dockerfile`.
 - **Dependencies.** Python dependencies are declared in `pyproject.toml` and web dependencies are
   locked in `web/pnpm-lock.yaml`. CI installs them from scratch and runs the tests on every push
   (`.github/workflows/ci.yml`).
@@ -132,8 +138,8 @@ The app is designed to run on one machine, offline, for a demo or a facilitated 
 | [Nottingham Dataset](https://github.com/jukedeck/nottingham-dataset) (MIDI version of the Nottingham Music Database) | GPL-3.0 | Downloaded by `scripts/download_data.py`, not redistributed |
 | [POP909](https://github.com/music-x-lab/POP909-Dataset) | MIT | Downloaded by the script, not redistributed; cited (Wang et al., ISMIR 2020) |
 | Bach chorales, [music21](https://www.music21.org) corpus | Music in the public domain; the MusicXML edition by Margaret Greentree is distributed with music21 by her permission | Read from the installed package, not redistributed |
-| [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) SoundFont | GeneralUser GS License v2.0: free use for music creation, private or commercial, and in software projects | Downloaded by the script, not redistributed |
-| [MediaPipe](https://github.com/google-ai-edge/mediapipe) face landmarker | Apache 2.0 | Model downloaded by the script and served by the local API |
+| [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) SoundFont | GeneralUser GS License v2.0: free use for music creation, private or commercial, and in software projects | Downloaded by the script; served unmodified by the public demo, which its license allows for software projects |
+| [MediaPipe](https://github.com/google-ai-edge/mediapipe) face landmarker | Apache 2.0 | Model downloaded by the script and served by the API (or by the public demo) |
 
 No data file is committed to the repository; `scripts/download_data.py` fetches each one from
 its original source. The project's own code is written for this project; third-party code is

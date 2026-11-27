@@ -91,13 +91,25 @@ function log(action: RoundAction, selected: number | null = null, pressLatency: 
   api.logRound(sessionId.value, round).catch(() => { logErrors.value++ })
 }
 
+// Generating takes milliseconds locally, so the notice only appears when a request is slow (a
+// remote server, a cold start): showing it every time would make the screen flicker
+const LOADING_NOTICE_MS = 300
+const loadingOptions = ref(false)
+
 async function loadOptions() {
   if (isAi) {
     const { candidates: count, style, scale, phraseLength } = settings.value
-    const response = await api.candidates(phrase.value, { count, style, scale, phraseLength })
-    options.value = response.candidates
-    optionChords.value = response.chords
-    optionDrums.value = response.drums
+    const notice = setTimeout(() => { loadingOptions.value = true }, LOADING_NOTICE_MS)
+    try {
+      const response = await api.candidates(phrase.value, { count, style, scale, phraseLength })
+      options.value = response.candidates
+      optionChords.value = response.chords
+      optionDrums.value = response.drums
+    }
+    finally {
+      clearTimeout(notice)
+      loadingOptions.value = false
+    }
   }
   else {
     options.value = config!.direct_options[settings.value.scale].map(note => [note])
@@ -377,6 +389,9 @@ function isHighlighted(id: string) {
         <h2 id="options-heading">
           <span class="scan-marker" aria-hidden="true">▶</span>{{ isAi ? t('session.options') : t('session.notes') }}
         </h2>
+        <p v-if="loadingOptions" class="loading" role="status">
+          {{ t('session.generating') }}
+        </p>
         <ul class="options" :class="isAi ? 'ai' : 'direct'">
           <li
             v-for="(option, i) in options"
@@ -484,6 +499,11 @@ function isHighlighted(id: string) {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+}
+.loading {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 .phrase-row {
   display: flex;

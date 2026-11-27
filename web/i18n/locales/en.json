@@ -86,7 +86,8 @@
     "downloadAudio": "Download audio (WAV)",
     "preparing": "Preparing the file…",
     "downloaded": "Download ready.",
-    "downloadError": "Couldn't create the file. Check the API."
+    "downloadError": "Couldn't create the file. Check the API.",
+    "generating": "Generating new options…"
   },
   "phrase": {
     "heading": "Your phrase",

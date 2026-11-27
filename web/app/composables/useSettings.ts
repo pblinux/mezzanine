@@ -91,7 +91,9 @@ export const DEFAULT_SETTINGS: Settings = {
   midiInput: false,
   midiInputId: '',
   midiOutputId: '',
-  midiChannels: { melody: 1, chords: 2, drums: 10 },
+  // A sampler or drum machine plays the drums; melody and chords need a pitched sound, so they
+  // stay on this computer unless the facilitator sends them to a channel
+  midiChannels: { melody: 0, chords: 0, drums: 1 },
   midiDrumMap: { ...GENERAL_MIDI_DRUMS },
 }
 

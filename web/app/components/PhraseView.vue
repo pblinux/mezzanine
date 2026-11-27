@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The phrase as a tape of bar slots: chosen bars in the color of the pad they came from, and
 // empty slots for the bars still to come, so the progress is visible at a glance
-import { totalSteps, type NoteEvent } from '~/utils/music'
+import { totalSteps, type DrumHit, type NoteEvent } from '~/utils/music'
 
 const props = defineProps<{
   events: NoteEvent[]
@@ -9,6 +9,8 @@ const props = defineProps<{
   phraseLength: number
   /** Color number (1–4) of each bar, from the option it was chosen from; none for plain bars. */
   barColors?: number[]
+  /** The drums of each bar, shown under its notes when given. */
+  barDrums?: DrumHit[][]
   /** The finished phrase, at the end of the session: larger, with no slots or progress left. */
   final?: boolean
 }>()
@@ -62,7 +64,10 @@ const emptySlots = computed(() => (props.final ? 0 : Math.max(0, props.phraseLen
         :class="barColors?.[i] ? `colored color-${barColors[i]}` : ''"
         :aria-label="t('phrase.barAria', { n: i + 1, notes: describe(bar) })"
       >
-        <BarView :events="bar" :steps="barLength" />
+        <div class="slot-notes">
+          <BarView :events="bar" :steps="barLength" />
+        </div>
+        <DrumGrid v-if="barDrums?.[i]" class="slot-drums" :hits="barDrums[i]!" :steps="barLength" />
       </li>
       <li
         v-for="n in emptySlots"
@@ -105,7 +110,7 @@ const emptySlots = computed(() => (props.final ? 0 : Math.max(0, props.phraseLen
 .slot {
   display: grid;
   place-items: center;
-  height: 4.5rem;
+  min-height: 4.5rem;
   padding: 0.35rem;
   border: 3px solid var(--border);
   border-radius: var(--radius-panel);
@@ -133,7 +138,18 @@ const emptySlots = computed(() => (props.final ? 0 : Math.max(0, props.phraseLen
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
 }
 .final .slot {
-  height: 7rem;
+  min-height: 7rem;
+}
+.slot.filled {
+  grid-template-rows: 1fr auto;
+  place-items: stretch;
+  gap: 0.25rem;
+}
+.slot-notes {
+  min-height: 3.25rem;
+}
+.final .slot-notes {
+  min-height: 5.5rem;
 }
 .final .heading h2 {
   font-size: 2rem;

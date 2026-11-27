@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from '~/composables/useSettings'
 import { GESTURES } from '~/utils/gesture'
 import { INSTRUMENTS, instrumentsFor, STYLE_INSTRUMENTS, type Instrument } from '~/utils/instruments'
 import { stepSeconds, type NoteEvent } from '~/utils/music'
-import { DRUM_SOUNDS, GENERAL_MIDI_DRUMS, type DrumSound } from '~/utils/midi'
+import { DRUM_SOUNDS, epPad, GENERAL_MIDI_DRUMS, type DrumSound } from '~/utils/midi'
 
 const { t } = useI18n()
 useHead({ title: () => t('setup.pageTitle') })
@@ -490,6 +490,7 @@ watch(() => settings.value.locale, save)
                   <button type="button" class="secondary" @click="tryDrum(sound)">
                     {{ t('midi.tryDrum') }}
                   </button>
+                  <span class="ep-pad">{{ epPad(settings.midiDrumMap[sound]) ? t('midi.epPad', epPad(settings.midiDrumMap[sound])!) : '' }}</span>
                 </div>
                 <p class="sr-only" aria-live="polite">
                   {{ learning ? t('midi.learningFor', { sound: t(`midi.drum.${learning}`) }) : '' }}
@@ -704,13 +705,16 @@ input[type='checkbox'] {
 }
 .drum-row {
   display: grid;
-  grid-template-columns: 8rem 6rem auto auto;
+  grid-template-columns: 8rem 6rem auto auto auto;
   gap: 0.5rem;
   align-items: center;
   justify-content: start;
 }
 .drum-row label {
   font-weight: 700;
+}
+.ep-pad {
+  color: var(--muted);
 }
 @media (max-width: 36rem) {
   .drum-row {

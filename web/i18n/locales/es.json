@@ -192,7 +192,7 @@
     "anyDevice": "Cualquier dispositivo",
     "output": "Tocar la música en",
     "thisComputer": "Este computador",
-    "outputHelp": "Elige un canal para cada parte y configura el dispositivo para tocar cada canal con el sonido que quieras (en un sampler EP, asigna un pad al canal). Los sonidos del escaneo siempre suenan en este computador.",
+    "outputHelp": "El dispositivo elige el sonido según cada nota, no según el grupo abierto en su pantalla. En un sampler EP de Teenage Engineering cada nota de 36 a 83 toca un pad fijo: 36–47 grupo A, 48–59 B, 60–71 C, 72–83 D. La melodía y los acordes necesitan un sonido afinado (un sintetizador, o un pad en modo teclado), así que en un sampler de batería déjalos en este computador. Los sonidos del escaneo siempre suenan aquí.",
     "part": {
       "melody": "Melodía",
       "chords": "Acordes",
@@ -221,7 +221,8 @@
     },
     "stateOff": "Sin usar",
     "stateSwitch": "como pulsador",
-    "stateMusic": "toca la música"
+    "stateMusic": "toca la música",
+    "epPad": "En un EP: grupo {group}, pad {pad}"
   },
   "gestureMonitor": {
     "heading": "Pulsador por cámara",

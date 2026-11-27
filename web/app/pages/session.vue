@@ -27,6 +27,9 @@ const sessionId = ref('')
 const choices = ref<NoteEvent[][]>([])
 /** Which option (0-based) each choice came from, to color the phrase by it. */
 const choiceIndices = ref<number[]>([])
+/** The drums each chosen bar was offered with, to show the phrase's groove. */
+const choiceDrums = ref<DrumHit[][]>([])
+const showDrums = isAi && settings.value.drums
 const options = ref<NoteEvent[][]>([])
 /** Accompaniment of each AI option, one chord per half-bar. */
 const optionChords = ref<Chord[][]>([])
@@ -154,6 +157,7 @@ async function onSelect(group: ScanGroup, item: ScanItem, pressLatency: number) 
     log('select', index, pressLatency)
     choices.value.push(options.value[index]!)
     choiceIndices.value.push(index)
+    choiceDrums.value.push(optionDrums.value[index] ?? [])
     if (isAi) await loadOptions()
     return
   }
@@ -169,6 +173,7 @@ async function onSelect(group: ScanGroup, item: ScanItem, pressLatency: number) 
     case 'undo':
       log('undo', null, pressLatency)
       choiceIndices.value.pop()
+      choiceDrums.value.pop()
       if (choices.value.pop() && isAi) await loadOptions()
       break
     case 'pause':
@@ -371,6 +376,7 @@ function isHighlighted(id: string) {
           :bar-length="config.bar_length"
           :phrase-length="settings.phraseLength"
           :bar-colors="isAi ? choiceIndices.map(i => i + 1) : []"
+          :bar-drums="showDrums ? choiceDrums : []"
         />
         <div class="inputs">
           <InputFeedback
@@ -418,6 +424,9 @@ function isHighlighted(id: string) {
             </span>
             <div v-if="isAi" class="option-bar">
               <BarView :events="option" />
+            </div>
+            <div v-if="showDrums && optionDrums[i]" class="option-drums">
+              <DrumGrid :hits="optionDrums[i]!" :steps="config!.bar_length" />
             </div>
           </li>
         </ul>
@@ -471,6 +480,7 @@ function isHighlighted(id: string) {
         :bar-length="config.bar_length"
         :phrase-length="settings.phraseLength"
         :bar-colors="isAi ? choiceIndices.map(i => i + 1) : []"
+        :bar-drums="showDrums ? choiceDrums : []"
       />
       <div class="done-actions">
         <button type="button" class="play" @click="playPhrase">
@@ -609,6 +619,11 @@ function isHighlighted(id: string) {
 .option-bar {
   height: 7rem;
   margin-top: 0.5rem;
+}
+.option-drums {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 2px solid currentColor;
 }
 /* Controls: quieter than the pads, still large targets */
 .controls {

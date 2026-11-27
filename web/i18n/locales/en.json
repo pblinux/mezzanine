@@ -192,7 +192,7 @@
     "anyDevice": "Any device",
     "output": "Play the music on",
     "thisComputer": "This computer",
-    "outputHelp": "Choose a channel for each part, and set the device to play each channel with the sound you want (on an EP sampler, assign a pad to the channel). Scanning sounds always play on this computer.",
+    "outputHelp": "The device chooses the sound from each note, not from the group open on its screen. On a Teenage Engineering EP sampler every note from 36 to 83 plays a fixed pad: 36–47 group A, 48–59 B, 60–71 C, 72–83 D. Melody and chords need a pitched sound (a synth, or a pad in keys mode), so on a drum sampler keep them on this computer. Scanning sounds always play here.",
     "part": {
       "melody": "Melody",
       "chords": "Chords",
@@ -221,7 +221,8 @@
     },
     "stateOff": "Not in use",
     "stateSwitch": "as the switch",
-    "stateMusic": "plays the music"
+    "stateMusic": "plays the music",
+    "epPad": "On an EP: group {group}, pad {pad}"
   },
   "gestureMonitor": {
     "heading": "Camera switch",

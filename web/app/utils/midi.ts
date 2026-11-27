@@ -59,3 +59,17 @@ export function mapDrumKey(key: number, map: DrumMap): number {
   const sound = (Object.keys(DRUM_SOUNDS) as DrumSound[]).find(s => DRUM_SOUNDS[s] === key)
   return sound ? map[sound] : key
 }
+
+/**
+ * Where a note lands on a Teenage Engineering EP sampler in its default MIDI mode: notes 36–83
+ * play a fixed pad, 12 per group (36–47 group A, 48–59 B, 60–71 C, 72–83 D), whatever the
+ * channel and whatever group is open on the device. Pads are labeled like a number pad.
+ * Null outside that range.
+ */
+export const EP_PAD_LABELS = ['.', '0', 'enter', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
+
+export function epPad(note: number): { group: string, pad: string } | null {
+  if (note < 36 || note > 83) return null
+  const index = note - 36
+  return { group: 'ABCD'[Math.floor(index / 12)]!, pad: EP_PAD_LABELS[index % 12]! }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { channelOf, DRUM_SOUNDS, EchoFilter, GENERAL_MIDI_DRUMS, isNoteOn, mapDrumKey } from '../app/utils/midi'
+import { channelOf, DRUM_SOUNDS, EchoFilter, epPad, GENERAL_MIDI_DRUMS, isNoteOn, mapDrumKey } from '../app/utils/midi'
 
 describe('isNoteOn', () => {
   it('accepts note-ons on any channel', () => {
@@ -52,5 +52,16 @@ describe('mapDrumKey', () => {
     expect(mapDrumKey(DRUM_SOUNDS.snare, map)).toBe(41)
     expect(mapDrumKey(DRUM_SOUNDS.hat, map)).toBe(42) // unchanged
     expect(mapDrumKey(99, map)).toBe(99) // not a generated drum sound
+  })
+})
+
+describe('epPad', () => {
+  it('finds the group and pad an EP sampler plays for a note', () => {
+    expect(epPad(36)).toEqual({ group: 'A', pad: '.' })
+    expect(epPad(39)).toEqual({ group: 'A', pad: '1' })
+    expect(epPad(48)).toEqual({ group: 'B', pad: '.' })
+    expect(epPad(83)).toEqual({ group: 'D', pad: '9' })
+    expect(epPad(35)).toBeNull()
+    expect(epPad(84)).toBeNull()
   })
 })

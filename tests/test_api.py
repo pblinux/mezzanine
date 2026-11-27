@@ -188,6 +188,15 @@ def test_export_midi_has_melody_and_chords(client):
     assert len(chords.notes) == 4 * 4  # 4 half-bars, 4 pitches each
 
 
+def test_export_uses_the_instruments_the_phrase_was_heard_with(client):
+    import pretty_midi
+
+    response = client.post("/export", json={"events": events((60, 16)), "melody_program": 73, "chord_program": 24})
+    melody, chords = pretty_midi.PrettyMIDI(io.BytesIO(response.content)).instruments
+    assert (melody.program, chords.program) == (73, 24)
+    assert client.post("/export", json={"events": events((60, 16)), "melody_program": 128}).status_code == 422
+
+
 def test_export_without_accompaniment_has_only_the_melody(client):
     import pretty_midi
 

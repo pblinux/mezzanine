@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from mezzanine.audio.export import midi_bytes, phrase_to_midi, wav_bytes
+from mezzanine.audio.export import CHORD_PROGRAM, MELODY_PROGRAM, midi_bytes, phrase_to_midi, wav_bytes
 from mezzanine.audio.synth import DEFAULT_SOUNDFONT
 from mezzanine.generator.corpus import STEPS_PER_BEAT, STYLES, Event, load_corpus
 from mezzanine.generator.drums import drum_bar, drum_phrase
@@ -170,6 +170,8 @@ class ExportRequest(BaseModel):
     drums: bool = False
     phrase_length: Literal[PHRASE_LENGTHS] = 4  # type: ignore[valid-type]
     format: Literal["midi", "wav"] = "midi"
+    melody_program: Annotated[int, Field(ge=0, le=127, description="General MIDI instrument")] = MELODY_PROGRAM
+    chord_program: Annotated[int, Field(ge=0, le=127, description="General MIDI instrument")] = CHORD_PROGRAM
 
 
 class HarmonizeResponse(BaseModel):
@@ -373,7 +375,16 @@ def create_app(
             else []
         )
         drums = drum_phrase(events, request.phrase_length, BAR_LENGTH) if request.drums else []
-        midi = phrase_to_midi(events, chords, request.bpm, STEPS_PER_BEAT, BAR_LENGTH // 2, drums)
+        midi = phrase_to_midi(
+            events,
+            chords,
+            request.bpm,
+            STEPS_PER_BEAT,
+            BAR_LENGTH // 2,
+            drums,
+            melody_program=request.melody_program,
+            chord_program=request.chord_program,
+        )
         if request.format == "midi":
             content, media_type, extension = midi_bytes(midi), "audio/midi", "mid"
         else:

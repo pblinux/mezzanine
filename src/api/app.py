@@ -6,15 +6,16 @@ generates candidates and stores what the client measured.
 Run with: uvicorn mezzanine.api.app:app --reload
 """
 
+import os
 import random
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from mezzanine.audio.export import midi_bytes, phrase_to_midi, wav_bytes
@@ -24,7 +25,8 @@ from mezzanine.generator.drums import drum_bar, drum_phrase
 from mezzanine.generator.harmony import Harmonizer, voicing
 from mezzanine.generator.markov import MarkovModel
 from mezzanine.generator.scales import SCALES, in_scale
-from mezzanine.session.log import SESSIONS_DIR, SessionLogger
+from mezzanine.api.limits import RateLimiter
+from mezzanine.session.log import SESSIONS_DIR, SessionLogger, UnrecordedSession
 
 BAR_LENGTH = 4 * STEPS_PER_BEAT  # the interface works in 4/4
 MODEL_ORDER = 1  # best cross-validated perplexity (with the metric position), see experiments/markov_order.py
@@ -54,6 +56,14 @@ FACE_MODEL = Path(__file__).resolve().parents[2] / "data" / "models" / "face_lan
 
 DEV_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]  # Nuxt dev server
 
+# Public demo (MEZZANINE_PUBLIC_DEMO=1, see docs/deploy.md): anyone can use it, so sessions are
+# not recorded and each client gets a fair share of the server. A session makes a few requests per
+# round, far below the limit.
+PUBLIC_DEMO = os.environ.get("MEZZANINE_PUBLIC_DEMO") == "1"
+PUBLIC_RATE_LIMIT = (120, 60.0)  # requests per client per window, in seconds
+# Behind Firebase Hosting the API is reached under a prefix (MEZZANINE_PATH_PREFIX=/api)
+PATH_PREFIX = os.environ.get("MEZZANINE_PATH_PREFIX", "")
+
 
 class EventModel(BaseModel):
     """A note (MIDI pitch) or a rest (no pitch), lasting a number of sixteenth-note steps."""
@@ -82,6 +92,7 @@ class ConfigResponse(BaseModel):
     styles: list[str]
     phrase_lengths: list[int]
     direct_options: dict[str, list[EventModel]] = Field(description="Direct-condition options for each scale")
+    public_demo: bool = Field(default=False, description="Sessions are not recorded (public demo)")
 
 
 Scale = Literal[tuple(SCALES)]  # type: ignore[valid-type]
@@ -225,9 +236,14 @@ def create_app(
     soundfont: Path = DEFAULT_SOUNDFONT,
     harmonizer: Harmonizer | None = None,
     face_model: Path = FACE_MODEL,
+    public_demo: bool = False,
+    rate_limit: tuple[int, float] = PUBLIC_RATE_LIMIT,
 ) -> FastAPI:
-    """A given model and harmonizer serve every style (for tests); otherwise each style trains its own."""
-    sessions: dict[str, SessionLogger] = {}
+    """A given model and harmonizer serve every style (for tests); otherwise each style trains its own.
+
+    A public demo records no sessions and limits the requests of each client.
+    """
+    sessions: dict[str, SessionLogger | UnrecordedSession] = {}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -244,7 +260,19 @@ def create_app(
     app = FastAPI(title="Mezzanine API", lifespan=lifespan)
     app.add_middleware(CORSMiddleware, allow_origins=DEV_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
-    def get_session(session_id: str) -> SessionLogger:
+    if public_demo:
+        limiter = RateLimiter(*rate_limit)
+
+        @app.middleware("http")
+        async def limit_requests(request: Request, call_next):
+            # Behind Firebase Hosting and Cloud Run, the visitor is the first forwarded address
+            forwarded = request.headers.get("x-forwarded-for", "")
+            client = forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+            if not limiter.allow(client):
+                return JSONResponse({"detail": "Too many requests; try again in a minute"}, status_code=429)
+            return await call_next(request)
+
+    def get_session(session_id: str) -> SessionLogger | UnrecordedSession:
         """The logger of an open session, or 404."""
         if session_id not in sessions:
             raise HTTPException(404, f"Unknown session: {session_id}")
@@ -265,6 +293,7 @@ def create_app(
             direct_options={
                 name: [EventModel.of(e) for e in DIRECT_OPTIONS if in_scale(e, scale)] for name, scale in SCALES.items()
             },
+            public_demo=public_demo,
         )
 
     @app.get("/soundfont")
@@ -356,7 +385,7 @@ def create_app(
 
     @app.post("/sessions", status_code=201)
     def start_session(request: SessionRequest) -> SessionResponse:
-        """Open a session log; the model settings are recorded with the client's ones."""
+        """Open a session log, with the model settings next to the client's; a public demo records nothing."""
         session_id = uuid4().hex
         config = {
             **request.config,
@@ -366,8 +395,10 @@ def create_app(
             "candidate_pool_factor": POOL_FACTOR,
             "harmony": HARMONY,
         }
-        sessions[session_id] = SessionLogger(
-            request.participant, request.condition, config, sessions_dir, session_id
+        sessions[session_id] = (
+            UnrecordedSession()
+            if public_demo
+            else SessionLogger(request.participant, request.condition, config, sessions_dir, session_id)
         )
         return SessionResponse(session_id=session_id)
 
@@ -399,4 +430,22 @@ def create_app(
     return app
 
 
-app = create_app()
+def under_prefix(asgi_app, prefix: str):
+    """Serve asgi_app under a path prefix that the proxy in front doesn't remove (e.g. /api).
+
+    Requests outside the prefix are served as they are, so the API also works without the proxy.
+    The prefix becomes the root path, so the docs at {prefix}/docs find the OpenAPI schema.
+    """
+
+    async def app(scope, receive, send):
+        path = scope.get("path", "")
+        if scope["type"] in ("http", "websocket") and (path == prefix or path.startswith(prefix + "/")):
+            scope = {**scope, "path": path[len(prefix) :] or "/", "root_path": scope.get("root_path", "") + prefix}
+        await asgi_app(scope, receive, send)
+
+    return app
+
+
+app = create_app(public_demo=PUBLIC_DEMO)
+if PATH_PREFIX:
+    app = under_prefix(app, PATH_PREFIX)

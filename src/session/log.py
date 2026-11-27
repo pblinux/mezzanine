@@ -89,3 +89,16 @@ class SessionLogger:
         }
         self._file.write(json.dumps(record, default=_to_json) + "\n")
         self._file.flush()  # keep the data even if the session crashes
+
+
+class UnrecordedSession:
+    """A session that is not recorded: the public demo stores nothing about its visitors.
+
+    It accepts the same calls as SessionLogger and discards them.
+    """
+
+    def round(self, *args: Any, **kwargs: Any) -> None:
+        """Discard the round."""
+
+    def end(self, phrase: list) -> None:
+        """Discard the phrase."""

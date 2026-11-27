@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from mezzanine.api.app import BAR_LENGTH, create_app
+from mezzanine.api.app import BAR_LENGTH, create_app, under_prefix
 from mezzanine.audio.synth import DEFAULT_SOUNDFONT
 from mezzanine.generator.corpus import Event, Melody
 from mezzanine.generator.harmony import Harmonizer
@@ -31,6 +31,13 @@ def client(tmp_path):
     app = create_app(model, sessions_dir=tmp_path, soundfont=soundfont, harmonizer=harmonizer, face_model=face_model)
     with TestClient(app) as client:
         yield client
+
+
+def public_client(tmp_path, rate_limit=(120, 60.0)):
+    model = MarkovModel(1, metric=True, phrase_length=8).fit(MELODIES)
+    harmonizer = Harmonizer().fit_labeled([[("C", Counter({0: 4, 4: 2, 7: 2}))] * 8])
+    app = create_app(model, sessions_dir=tmp_path, harmonizer=harmonizer, public_demo=True, rate_limit=rate_limit)
+    return TestClient(app)
 
 
 def events(*pairs):
@@ -237,3 +244,35 @@ def test_every_style_generates(client):
 def test_face_model_is_served(client):
     response = client.get("/models/face-landmarker")
     assert response.status_code == 200 and response.content == b"fake face model"
+
+
+def test_public_demo_records_nothing(tmp_path):
+    with public_client(tmp_path) as client:
+        assert client.get("/config").json()["public_demo"] is True
+        session_id = client.post("/sessions", json={"participant": "guest", "condition": "ai"}).json()["session_id"]
+        rounds = f"/sessions/{session_id}/rounds"
+        options = [events((60, 16)), events((62, 16))]
+        assert client.post(rounds, json={"index": 0, "options": options, "action": "select", "selected": 0, "response_time": 1.0}).status_code == 204
+        assert client.post(f"/sessions/{session_id}/end", json={"phrase": events((60, 16))}).status_code == 204
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_local_app_is_not_a_public_demo(client):
+    assert client.get("/config").json()["public_demo"] is False
+
+
+def test_public_demo_limits_each_client(tmp_path):
+    with public_client(tmp_path, rate_limit=(3, 60.0)) as client:
+        assert [client.get("/config").status_code for _ in range(4)] == [200, 200, 200, 429]
+        # Another visitor, behind the same proxy, still gets through
+        assert client.get("/config", headers={"X-Forwarded-For": "203.0.113.7"}).status_code == 200
+
+
+def test_api_works_under_a_path_prefix(tmp_path):
+    with public_client(tmp_path) as client:
+        app = under_prefix(client.app, "/api")
+    with TestClient(app) as prefixed:
+        assert prefixed.get("/api/config").status_code == 200
+        assert prefixed.get("/config").status_code == 200  # also reachable without the proxy
+        assert prefixed.get("/api/openapi.json").status_code == 200
+        assert prefixed.get("/apiconfig").status_code == 404

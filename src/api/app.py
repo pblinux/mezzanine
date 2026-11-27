@@ -195,7 +195,9 @@ class RoundRequest(BaseModel):
     press_latency: Annotated[float, Field(ge=0)] | None = Field(
         default=None, description="Seconds from the chosen item's highlight to the switch press, when scanned"
     )
-    input: Literal["switch", "camera"] | None = Field(default=None, description="What made the press, when scanned")
+    input: Literal["switch", "camera", "midi"] | None = Field(
+        default=None, description="What made the press, when scanned: key or click, facial gesture, or MIDI note"
+    )
 
 
 class EndRequest(BaseModel):

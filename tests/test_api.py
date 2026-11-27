@@ -102,14 +102,17 @@ def test_session_is_logged(client, tmp_path):
     assert client.post(rounds, json={"index": 0, "options": options, "action": "select", "selected": 1, "response_time": 2.5, "press_latency": 0.8, "input": "camera"}).status_code == 204
     assert client.post(rounds, json={"index": 1, "options": options, "action": "regenerate", "response_time": 1.0}).status_code == 204
     assert client.post(rounds, json={"index": 2, "options": options, "action": "undo", "response_time": 0.5}).status_code == 204
+    assert client.post(rounds, json={"index": 3, "options": options, "action": "replay", "response_time": 1.2, "press_latency": 0.6, "input": "midi"}).status_code == 204
+    assert client.post(rounds, json={"index": 4, "options": options, "action": "replay", "response_time": 1.0, "input": "foot pedal"}).status_code == 422
     assert client.post(f"/sessions/{session_id}/end", json={"phrase": events((62, 2))}).status_code == 204
 
-    start, first, second, third, end = read_log(tmp_path)
+    start, first, second, third, fourth, end = read_log(tmp_path)
     assert start["participant"] == "p01" and start["config"]["scan_ms"] == 1500 and start["session_id"] == session_id
     assert first["selected"] == 1 and first["response_time"] == 2.5 and first["candidates"][1] == options[1]
     assert first["press_latency"] == 0.8 and first["input"] == "camera"
     assert second["action"] == "regenerate" and second["selected"] is None and second["press_latency"] is None
     assert third["action"] == "undo"
+    assert fourth["input"] == "midi"
     assert end["phrase"] == events((62, 2))
 
 

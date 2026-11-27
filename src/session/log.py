@@ -62,7 +62,7 @@ class SessionLogger:
         action is "select", "regenerate", "replay", "undo", "pause" or "quit"; selected is the
         0-based candidate index. response_time is the time the person took to act, as measured
         by the caller. press_latency, when known, is the time from the chosen item's highlight
-        to the switch press; input says what made it ("switch" or "camera").
+        to the switch press; input says what made it ("switch", "camera" or "midi").
         """
         self._write(
             "round",

@@ -221,7 +221,11 @@ python3 -m venv .venv
 # Scanning interface, with the API running (http://localhost:3000)
 cd web && pnpm install && pnpm dev
 
-# For a demo: a production build of the interface (faster and steadier than the dev server)
+# For a demo: the API and a production build of the interface with one command (Ctrl+C stops
+# both; --lan also serves phones on the same Wi-Fi)
+scripts/start-demo.sh
+
+# The same by hand: a production build of the interface (faster and steadier than the dev server)
 cd web && pnpm build && pnpm preview
 
 # The same build for phones and tablets on the local network, over HTTPS (the browser only

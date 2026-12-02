@@ -28,10 +28,12 @@ the presentation: slides, if any, only support the "under the hood" part. Times 
 
 1. Turn off notifications, close other apps, plug in the charger, set the volume to about 70%
    and test the speakers.
-2. Start the API (training takes about 15 s; about a minute the very first time, while the Bach
-   chorales are parsed and cached):
-   `.venv/bin/uvicorn mezzanine.api.app:app`
-3. Start the interface: `cd web && pnpm preview`, and open `http://localhost:3000` in Chrome.
+2. Start everything with one command: `scripts/start-demo.sh` (add `--lan` for phones on the
+   same Wi-Fi; it prints the address for the QR code). It starts the API (about 15 s of
+   training; a minute the very first time), builds and starts the interface, and opens
+   `http://localhost:3000` in Chrome. Ctrl+C stops it all.
+3. If the script can't be used: `.venv/bin/uvicorn mezzanine.api.app:app` in one terminal, and
+   `cd web && pnpm build && pnpm preview` in another; open `http://localhost:3000` in Chrome.
 4. Wait for "Sounds loaded. Ready to start." Do one quick session to warm up the audio, then
    start a new one.
 5. Have these open in other tabs: `http://localhost:8000/docs` (API), the repository on GitHub,

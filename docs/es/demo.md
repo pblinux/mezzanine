@@ -35,10 +35,12 @@ dentro". Los tiempos son una guía.
 
 1. Apagar notificaciones, cerrar otras aplicaciones, conectar el cargador, poner el volumen
    cerca del 70% y probar los parlantes.
-2. Arrancar la API (el entrenamiento toma unos 15 s; cerca de un minuto la primera vez, mientras
-   se procesan y guardan en caché los corales de Bach):
-   `.venv/bin/uvicorn mezzanine.api.app:app`
-3. Arrancar la interfaz: `cd web && pnpm preview`, y abrir `http://localhost:3000` en Chrome.
+2. Arrancar todo con un comando: `scripts/start-demo.sh` (agregar `--lan` para teléfonos en la
+   misma Wi-Fi; muestra la dirección para el código QR). Arranca la API (unos 15 s de
+   entrenamiento; un minuto la primera vez), construye y arranca la interfaz, y abre
+   `http://localhost:3000` en Chrome. Ctrl+C lo apaga todo.
+3. Si el script no se puede usar: `.venv/bin/uvicorn mezzanine.api.app:app` en una terminal y
+   `cd web && pnpm build && pnpm preview` en otra; abrir `http://localhost:3000` en Chrome.
 4. Esperar el mensaje "Sonidos cargados. Listo para empezar." Hacer una sesión rápida para
    calentar el audio y luego empezar una nueva.
 5. Tener abiertos en otras pestañas: `http://localhost:8000/docs` (API), el repositorio en

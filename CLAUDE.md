@@ -61,6 +61,7 @@ principles, data and evaluation plan. This file only holds working instructions.
 .venv/bin/uvicorn mezzanine.api.app:app --reload   # local API, docs at /docs
 .venv/bin/python -m pytest                   # tests (they don't need the downloaded corpus)
 cd web && pnpm dev                           # scanning interface on :3000 (needs the API)
+scripts/start-demo.sh [--lan] [--no-build]   # API + interface for a demo, one command; Ctrl+C stops all
 cd web && pnpm build && pnpm preview         # production build, for demos
 cd web && pnpm build && pnpm preview:lan     # same build over HTTPS for phones on the local network
 cd web && pnpm test                          # frontend unit tests (Vitest)

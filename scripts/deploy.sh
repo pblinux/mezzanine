@@ -15,7 +15,8 @@ gcloud run deploy "$SERVICE" \
   --allow-unauthenticated \
   --memory 1Gi --cpu 1 \
   --min-instances 0 --max-instances 2 \
-  --timeout 60
+  --timeout 60 \
+  --quiet # accept creating the image repository on the first deploy
 
 echo "==> Interface: static build that calls the API under /api"
 (cd web && pnpm install --frozen-lockfile && NUXT_PUBLIC_API_BASE=/api pnpm generate)

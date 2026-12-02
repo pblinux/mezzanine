@@ -211,7 +211,8 @@ python3 -m venv .venv
 # Corpus statistics
 .venv/bin/python experiments/explore_corpus.py
 
-# Local API for the scanning interface (docs at http://localhost:8000/docs)
+# Local API for the scanning interface (docs at http://localhost:8000/docs). It trains the
+# models at startup: about 15 s, and about a minute the very first time (it parses the chorales)
 .venv/bin/uvicorn mezzanine.api.app:app --reload
 
 # Tests

@@ -69,7 +69,7 @@ scripts/deploy.sh <firebase-project-id>   # public demo, see docs/deploy.md (rec
 cd web && CHROME_PATH=... pnpm audit:a11y  # axe audit of every UI state (API + preview running)
 ```
 
-The API trains a model and a harmonizer per style at startup (about 15 s). The Bach chorales come from the music21 package; they are parsed once and cached in `data/cache`.
+The API trains a model and a harmonizer per style at startup (about 15 s). The Bach chorales come from the music21 package; they are parsed once and cached in `data/cache`, so the very first start takes about a minute.
 
 `web/` pins TypeScript 6: `vue-tsc` doesn't support TypeScript 7 yet.
 

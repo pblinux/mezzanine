@@ -35,7 +35,8 @@ dentro". Los tiempos son una guía.
 
 1. Apagar notificaciones, cerrar otras aplicaciones, conectar el cargador, poner el volumen
    cerca del 70% y probar los parlantes.
-2. Arrancar la API (el entrenamiento toma unos 15 s):
+2. Arrancar la API (el entrenamiento toma unos 15 s; cerca de un minuto la primera vez, mientras
+   se procesan y guardan en caché los corales de Bach):
    `.venv/bin/uvicorn mezzanine.api.app:app`
 3. Arrancar la interfaz: `cd web && pnpm preview`, y abrir `http://localhost:3000` en Chrome.
 4. Esperar el mensaje "Sonidos cargados. Listo para empezar." Hacer una sesión rápida para

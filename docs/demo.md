@@ -28,7 +28,8 @@ the presentation: slides, if any, only support the "under the hood" part. Times 
 
 1. Turn off notifications, close other apps, plug in the charger, set the volume to about 70%
    and test the speakers.
-2. Start the API (training takes about 15 s):
+2. Start the API (training takes about 15 s; about a minute the very first time, while the Bach
+   chorales are parsed and cached):
    `.venv/bin/uvicorn mezzanine.api.app:app`
 3. Start the interface: `cd web && pnpm preview`, and open `http://localhost:3000` in Chrome.
 4. Wait for "Sounds loaded. Ready to start." Do one quick session to warm up the audio, then

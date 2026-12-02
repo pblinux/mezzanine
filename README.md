@@ -251,6 +251,15 @@ Each document is in English, with a Spanish version under `docs/es/`.
 - [Demo script](docs/demo.md): a 30-minute show-and-tell, the setup checklist, fallbacks and
   likely questions.
 
+## Contributing and license
+
+Mezzanine is meant to grow as a community project: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The code is released under the [MIT License](LICENSE). The data it downloads keeps its own
+licenses (Nottingham GPL-3.0, POP909 MIT, the music21 edition of the Bach chorales by
+permission, GeneralUser GS free to use, MediaPipe's face model Apache 2.0); see
+[docs/ethics.md](docs/ethics.md#compliance-licenses-and-data).
+
 ## Repository structure
 
 ```

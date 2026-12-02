@@ -19,7 +19,7 @@ dependencies = [
 dev = ["pytest>=8", "httpx2>=2.13"]
 
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 # Code lives in src/<module> but is imported as mezzanine.<module>

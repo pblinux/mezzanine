@@ -49,7 +49,16 @@ navegador ──► Firebase Hosting ──► interfaz estática (Nuxt, generad
    gcloud auth login
    firebase login
    ```
-3. Tener los datos descargados en local (`.venv/bin/python scripts/download_data.py`). El script
+3. Activar las APIs que usa el despliegue y permitir que la cuenta de construcción del proyecto
+   construya imágenes de Cloud Run (en proyectos nuevos no está permitido y el primer despliegue
+   falla con `PERMISSION_DENIED`):
+   ```bash
+   gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com --project <id-del-proyecto>
+   gcloud projects add-iam-policy-binding <id-del-proyecto> \
+     --member="serviceAccount:<número-del-proyecto>-compute@developer.gserviceaccount.com" \
+     --role="roles/run.builder"
+   ```
+4. Tener los datos descargados en local (`.venv/bin/python scripts/download_data.py`). El script
    de despliegue copia el SoundFont y el modelo de la cara al sitio.
 
 ## Desplegar

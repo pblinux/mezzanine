@@ -46,7 +46,15 @@ browser ──► Firebase Hosting ──► static interface (Nuxt, generated)
    gcloud auth login
    firebase login
    ```
-3. Have the data downloaded locally (`.venv/bin/python scripts/download_data.py`). The deploy
+3. Enable the APIs the deploy uses, and let the project's build account build Cloud Run images
+   (new projects don't allow it by default, and the first deploy fails with `PERMISSION_DENIED`):
+   ```bash
+   gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com --project <project-id>
+   gcloud projects add-iam-policy-binding <project-id> \
+     --member="serviceAccount:<project-number>-compute@developer.gserviceaccount.com" \
+     --role="roles/run.builder"
+   ```
+4. Have the data downloaded locally (`.venv/bin/python scripts/download_data.py`). The deploy
    script copies the SoundFont and the face model into the site.
 
 ## Deploy
